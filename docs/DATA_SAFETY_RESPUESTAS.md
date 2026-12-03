@@ -17,11 +17,11 @@ Este documento recoge las respuestas exactas, campo por campo, que deben marcars
 
 ### ¿Se cifran en tránsito todos los datos de usuario que recopila tu aplicación?
 - **Respuesta:** **SÍ**.
-- *Explicación:* Tanto las conexiones HTTPS con Vikidia (cuando se activa el modo online) como las conexiones seguras de Google Speech Services utilizan TLS/HTTPS cifrado en tránsito.
+- *Explicación:* Tanto las conexiones HTTPS del Modo Online (Vikidia/Wikipedia filtradas y descarga opcional del paquete Offline desde GitHub Releases) como las conexiones seguras de Google Speech Services utilizan TLS/HTTPS cifrado en tránsito.
 
 ### ¿Ofreces a los usuarios una forma de solicitar que se eliminen sus datos?
-- **Respuesta:** **SÍ**.
-- *Mecanismo:* La aplicación incluye en los ajustes de adultos el botón directo "🗑️ Borrar todos los datos de la app" que restablece la memoria, preferencias y PIN. Además, los usuarios pueden solicitar asistencia directa por correo a `vjbadenassepe@gmail.com`.
+- **Respuesta:** **SÍ** (o **NO** opcional al no existir cuentas ni servidores propios).
+- *Mecanismo:* La aplicación incluye en la Zona de Familias el botón directo "🗑️ Borrar todos los datos de la app" que restablece la memoria, preferencias, PIN opcional y paquete offline descargado. Además, los usuarios pueden solicitar asistencia directa por correo a `vjbadenassepe@gmail.com`.
 
 ---
 

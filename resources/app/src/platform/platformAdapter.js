@@ -28,6 +28,51 @@ export class AndroidZimBridge {
         });
     }
 
+    async getOfflinePackageStatus() {
+        try {
+            const res = await fetch('https://localhost/__zim_meta__', { cache: 'no-store' });
+            if (!res.ok) return { downloaded: false, downloading: false, progress: 0, error: '' };
+            return await res.json();
+        } catch (e) {
+            return { downloaded: false, downloading: false, progress: 0, error: '' };
+        }
+    }
+
+    async startOfflineDownload() {
+        try {
+            const res = await fetch('https://localhost/__zim_download_start__', { cache: 'no-store' });
+            this.initPromise = null;
+            this.isReady = false;
+            return res.ok ? await res.json() : { error: 'No se pudo iniciar la descarga.' };
+        } catch (e) {
+            return { error: e.message || 'Error iniciando descarga.' };
+        }
+    }
+
+    async cancelOfflineDownload() {
+        try {
+            const res = await fetch('https://localhost/__zim_download_cancel__', { cache: 'no-store' });
+            return res.ok ? await res.json() : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    async deleteOfflinePackage() {
+        try {
+            if (this.worker) {
+                this.worker.terminate();
+                this.worker = null;
+            }
+            this.isReady = false;
+            this.initPromise = null;
+            const res = await fetch('https://localhost/__zim_delete__', { cache: 'no-store' });
+            return res.ok ? await res.json() : { deleted: false };
+        } catch (e) {
+            return { deleted: false };
+        }
+    }
+
     async init() {
         if (this.isReady) return true;
         if (this.initPromise) return this.initPromise;
@@ -35,9 +80,15 @@ export class AndroidZimBridge {
         this.initPromise = (async () => {
             const t0 = performance.now();
             try {
-                const metaRes = await fetch('https://localhost/__zim_meta__');
-                if (!metaRes.ok) throw new Error('Archivo ZIM no encontrado en assets nativos');
+                const metaRes = await fetch('https://localhost/__zim_meta__', { cache: 'no-store' });
+                if (!metaRes.ok) throw new Error('Archivo ZIM no encontrado');
                 const meta = await metaRes.json();
+
+                if (!meta.downloaded || !meta.size || meta.size <= 0) {
+                    this.isReady = false;
+                    this.initPromise = null;
+                    return false;
+                }
 
                 this.worker = new Worker('./lib/www/js/zimWorkerBootstrap.js');
                 await this.callWorker({
@@ -54,8 +105,9 @@ export class AndroidZimBridge {
                 console.log(`[AndroidZimBridge] ZIM inicializado en ${this.zimInitTimeMs} ms (${meta.size} bytes, modo=${meta.mode})`);
                 return true;
             } catch (err) {
-                console.error('[AndroidZimBridge] Error inicializando ZIM:', err);
+                console.warn('[AndroidZimBridge] ZIM no inicializado:', err);
                 this.isReady = false;
+                this.initPromise = null;
                 return false;
             }
         })();
@@ -202,19 +254,37 @@ export function ensurePlatformBridge() {
     }
 
     const zimBridge = new AndroidZimBridge();
-    // Iniciar pre-calentamiento del ZIM al arrancar
-    zimBridge.init();
+    const wantsOffline = typeof localStorage !== 'undefined' && localStorage.getItem('gloop_offline_only') === 'true';
+    // Solo pre-calentar el motor ZIM al arrancar si el usuario eligió Modo Offline
+    if (wantsOffline) {
+        zimBridge.init();
+    }
 
     const api = {
         isAndroidCapacitor: true,
         searchVikidia: (query) => zimBridge.searchVikidia(query),
         getImageData: (imagePath) => zimBridge.getImageData(imagePath),
+        getOfflinePackageStatus: () => zimBridge.getOfflinePackageStatus(),
+        startOfflineDownload: () => zimBridge.startOfflineDownload(),
+        cancelOfflineDownload: () => zimBridge.cancelOfflineDownload(),
+        deleteOfflinePackage: () => zimBridge.deleteOfflinePackage(),
+        initOfflineEngine: () => zimBridge.init(),
         getTTSAudio: async () => null,
-        getStatus: async () => ({
-            ready: zimBridge.isReady,
-            initTimeMs: zimBridge.zimInitTimeMs,
-            engine: 'WikIAmochi Android libzim-wasm (Range A2)'
-        }),
+        getStatus: async () => {
+            if (!wantsOffline) {
+                return { ready: true, zimReady: zimBridge.isReady, mode: 'online-default' };
+            }
+            const pkg = await zimBridge.getOfflinePackageStatus();
+            if (!pkg || !pkg.downloaded) {
+                return { ready: true, zimReady: false, mode: 'offline-missing' };
+            }
+            return {
+                ready: zimBridge.isReady,
+                zimReady: zimBridge.isReady,
+                initTimeMs: zimBridge.zimInitTimeMs,
+                engine: 'WikIAmochi Android libzim-wasm (FilesDir)'
+            };
+        },
         getLearnedMemory: async () => {
             try {
                 const raw = localStorage.getItem('gloop_learned_knowledge');

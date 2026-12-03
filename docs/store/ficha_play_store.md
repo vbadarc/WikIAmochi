@@ -23,13 +23,13 @@ WikIAmochi: Sabiduría Infantil
 
 ## 2. Descripción Breve (Máximo 80 caracteres)
 ```text
-Tu amigo curioso para aprender sobre el mundo: 100% offline y seguro para niños.
+Tu amigo curioso para aprender el mundo: app ligera con modo online y offline.
 ```
-*(Longitud exacta: 80 caracteres)*
+*(Longitud exacta: 79 caracteres)*
 
 *Opciones alternativas:*
-- `Enciclopedia interactiva infantil offline con voz, fotos y un compañero curioso.` (80 caracteres)
-- `Aprende ciencia, historia y animales sin anuncios ni conexión a internet.` (73 caracteres)
+- `Enciclopedia interactiva infantil con voz, fotos y paquete offline opcional.` (78 caracteres)
+- `Aprende ciencia, historia y animales sin anuncios con tu mascota Gloop.` (71 caracteres)
 
 ---
 
@@ -39,27 +39,27 @@ Tu amigo curioso para aprender sobre el mundo: 100% offline y seguro para niños
 
 WikIAmochi es una enciclopedia interactiva creada especialmente para niños curiosos, estudiantes de primaria y familias que buscan una experiencia de aprendizaje segura, tranquila y completamente libre de distracciones.
 
-Conoce a Mochi, tu compañero de aventuras: una pequeña criatura interactiva a la que le encanta explorar, reaccionar a tus caricias y compartir asombrosos conocimientos sobre animales, dinosaurios, planetas, inventos, naturaleza y la historia de nuestro planeta.
+Conoce a Gloop, tu compañero de aventuras: una pequeña criatura de gelatina interactiva a la que le encanta explorar, reaccionar a tus caricias y compartir asombrosos conocimientos sobre animales, dinosaurios, planetas, inventos, naturaleza y la historia de nuestro planeta.
 
 🌟 ¿POR QUÉ LAS FAMILIAS ELIGEN WIKIAMOCHI?
 
-• 100% FUNCIONAL SIN INTERNET (OFFLINE):
-Toda la enciclopedia y sus ilustraciones están integradas dentro de la aplicación. Es ideal para viajes en coche, vuelos, el campo o zonas sin cobertura wifi ni datos móviles.
+• LIGERA Y LISTA AL INSTANTE (MODO ONLINE + MODO OFFLINE OPCIONAL):
+La aplicación ocupa poquísimo espacio al descargarla y funciona al instante en Modo Online con filtro infantil. ¿Vas de viaje en coche, en avión o a una zona sin cobertura? Descarga el paquete Offline directamente desde la app con un solo toque y úsala 100% sin internet cuando quieras.
 
 • TOTALMENTE LIBRE DE ANUNCIOS Y COMPRAS:
 Sin publicidad invasiva, sin micropagos, sin suscripciones ocultas y sin rastreo publicitario. Una experiencia pura y protegida para la infancia.
 
 • RESPUESTAS ADAPTADAS A LA ETAPA INFANTIL:
-Basada en los contenidos didácticos de Vikidia en español, las explicaciones están redactadas en un lenguaje claro, cercano y comprensible para niños de entre 4 y 12 años.
+Con un lenguaje claro, cercano y comprensible para niños de entre 4 y 12 años, acompañado de ilustraciones educativas verificadas.
 
 • PREGUNTAS POR VOZ O TECLADO:
-Los más pequeños pueden formular sus dudas hablando directamente por el micrófono o escribiendo sus preguntas. Mochi responderá con explicaciones amenas y voz expresiva.
+Los más pequeños pueden formular sus dudas hablando directamente por el micrófono o escribiendo sus preguntas. Gloop responderá con explicaciones amenas y voces expresivas (¡puedes personalizar tono y velocidad!).
 
 • AMIGO INTERACTIVO CON FÍSICA PROPIA:
-Mochi cobra vida en la pantalla: reacciona al tacto, hace divertidas muecas, disfruta si le haces cosquillas, se marea si sacudes el teléfono y se va a dormir cuando necesita descansar.
+Gloop cobra vida en la pantalla: reacciona al tacto, rebota por las paredes si lo lanzas, hace divertidas muecas, disfruta si le haces cosquillas, se marea si sacudes el teléfono y se va a dormir cuando necesita descansar.
 
-• ZONA DE FAMILIAS Y CONTROL PARENTAL:
-Los adultos disponen de un panel de ajustes protegido por un código PIN personal. Desde aquí es posible gestionar el modo de consulta, acceder a las licencias abiertas y restablecer todos los datos de la memoria con un solo toque.
+• ZONA DE FAMILIAS Y PIN OPCIONAL:
+Los padres y tutores pueden cambiar libremente entre Modo Online y Modo Offline, gestionar o liberar el espacio del paquete offline, activar opcionalmente un bloqueo con código PIN (con reto matemático de recuperación) y restablecer todos los datos con un solo toque.
 
 • PRIVACIDAD Y SEGURIDAD DESDE EL DISEÑO:
 WikIAmochi no recopila datos personales, no crea perfiles de usuario ni comercializa información de los menores. Cumplimos rigurosamente con los estándares internacionales de protección infantil (RGPD, LOPDGDD y COPPA).
@@ -78,10 +78,11 @@ WikIAmochi no recopila datos personales, no crea perfiles de usuario ni comercia
 
 ## 4. Notas de la Versión 1.0.0 (Novedades)
 ```text
-¡Lanzamiento oficial de WikIAmochi!
-- Enciclopedia escolar infantil 100% offline con miles de artículos e ilustraciones.
-- Compañero interactivo Mochi con animación y expresiones divertidas.
-- Búsqueda por voz adaptada para niños.
-- Zona de familias protegida por PIN y control parental.
+¡Lanzamiento de WikIAmochi (Versión ligera)!
+- Enciclopedia escolar infantil ligera (~3,5 MB) en Modo Online con filtro infantil.
+- Paquete Offline descargable bajo demanda para usarla 100% sin internet en viajes.
+- Compañero interactivo Gloop con físicas elásticas de rebote y voces personalizables.
+- Búsqueda por voz y teclado adaptada para niños.
+- Bloqueo por PIN opcional en la Zona de Familias.
 - Sin anuncios, sin compras integradas y con privacidad garantizada.
 ```

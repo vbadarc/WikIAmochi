@@ -75,6 +75,7 @@ export class GloopPersonality {
             .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
             .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
             .replace(/<[^>]+>/g, '')                  // Elimina todas las etiquetas HTML (como <b>la</b>)
+            .replace(/={2,}\s*[^=\n]+\s*={2,}/g, ' ') // Elimina encabezados wiki como == Tipos ==
             .replace(/&nbsp;/gi, ' ')
             .replace(/&[a-z0-9#]+;/gi, ' ')
             .replace(/\[\d+\]/g, '')                  // Elimina citas de Wikipedia como [1]
@@ -118,20 +119,49 @@ export class GloopPersonality {
             };
         }
 
-        // 2. Extraer una o dos oraciones completas y comprensibles
+        // 2. Extraer las oraciones más relevantes según la pregunta del niño
         const sentences = cleaned
             .split(/(?<=[.?!])\s+/)
             .filter(s => s.length > 20 && !s.toLowerCase().includes('licencia creative commons'));
 
         let coreThought = "";
         if (sentences.length > 0) {
-            coreThought = sentences.slice(0, 2).join(' ');
+            // Buscar palabras clave específicas de la pregunta (ej. color, tamaño, olor, cantidad)
+            const qNorm = this._normalize(query);
+            const focusHints = [];
+            if (qNorm.includes('color')) focusHints.push('color', 'gris', 'blanco', 'negro', 'verde', 'azul', 'amarillo', 'rojo', 'marron', 'piel', 'pelaje', 'plumas');
+            if (qNorm.includes('grande') || qNorm.includes('mayor') || qNorm.includes('alto') || qNorm.includes('altura')) focusHints.push('grande', 'mayor', 'metro', 'alto', 'kilometro', 'tamano', 'mauna', 'ojos del salado', 'monte');
+            if (qNorm.includes('cuanto') || qNorm.includes('cuantos') || qNorm.includes('cuanta') || qNorm.includes('cuantas')) focusHints.push('aproximadamente', 'alrededor', 'existen', 'hay ', 'unos ', 'cientos', 'miles', 'millones', 'anos', '1500');
+            if (qNorm.includes('huele') || qNorm.includes('olor')) focusHints.push('olor', 'huele', 'aroma', 'inodoro', 'agua', 'vapor');
+            if (qNorm.includes('come') || qNorm.includes('comen') || qNorm.includes('aliment')) focusHints.push('herbivoro', 'carnivoro', 'omnivoro', 'come', 'aliment', 'hojas', 'frutas', 'hierba');
+            if (qNorm.includes('vive') || qNorm.includes('viven') || qNorm.includes('donde')) focusHints.push('habita', 'vive', 'africa', 'asia', 'america', 'europa', 'oceano', 'selva', 'mar');
+
+            let selectedSentences = [];
+            if (focusHints.length > 0) {
+                const matched = sentences.filter(s => {
+                    const sNorm = this._normalize(s);
+                    return focusHints.some(hint => sNorm.includes(hint));
+                });
+                if (matched.length > 0) {
+                    // Combinar la primera frase introductoria (si no es la misma) + la frase que contesta a la pregunta
+                    if (matched[0] !== sentences[0]) {
+                        selectedSentences = [sentences[0], matched[0]];
+                    } else {
+                        selectedSentences = matched.slice(0, 2);
+                    }
+                }
+            }
+
+            if (selectedSentences.length === 0) {
+                selectedSentences = sentences.slice(0, 2);
+            }
+            coreThought = selectedSentences.join(' ');
         } else {
-            coreThought = cleaned.slice(0, 220) + '...';
+            coreThought = cleaned.slice(0, 240) + '...';
         }
 
-        if (coreThought.length > 260) {
-            coreThought = coreThought.slice(0, 250).replace(/\s+\S*$/, '') + '.';
+        if (coreThought.length > 290) {
+            coreThought = coreThought.slice(0, 280).replace(/\s+\S*$/, '') + '.';
         }
 
         const friendlyWarmups = [

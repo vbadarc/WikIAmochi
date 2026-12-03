@@ -866,12 +866,12 @@
         </div>
 
         <header class="top-navbar">
-            <button class="status-pill toggleable" id="btnToggleOffline" type="button" title="Pulsar para alternar libremente entre WikIAmochi Offline e Híbrido">
-                <div class="status-dot" id="statusDot"></div>
-                <span id="brainStatus">WikIAmochi 100% Offline</span>
+            <button class="status-pill toggleable online-mode" id="btnToggleOffline" type="button" title="Toca para alternar libremente entre Modo Online y Modo Offline">
+                <div class="status-dot online-mode" id="statusDot"></div>
+                <span id="brainStatus">Modo Online</span>
             </button>
             <div class="nav-actions">
-                <button class="pill-btn" id="btnPinLock" title="Bloquear con PIN de 4 números (Opcional)">
+                <button class="pill-btn" id="btnPinLock" title="Zona de Familias y Bloqueo PIN opcional">
                     <span id="lockIcon">🔓</span>
                 </button>
                 <button class="pill-btn" id="btnToggleDark" title="Modo Noche Estelar">
@@ -1082,22 +1082,45 @@
             </div>
         </div>
 
+        <!-- Modal de Descarga Bajo Demanda del Paquete Offline -->
+        <div class="parental-modal-overlay" id="offlineDownloadModal" style="display: none;">
+            <div class="modal-card" style="max-width: 380px;">
+                <div style="font-size: 36px; margin-bottom: 4px;">📦</div>
+                <h3 class="modal-title">Paquete Offline de WikIAmochi</h3>
+                <p class="modal-desc" id="offlineDlDesc" style="font-size: 13px; color: #455A64; line-height: 1.45;">
+                    Para usar WikIAmochi <strong>100% sin internet</strong> (en viajes, coche o modo avión), necesitas descargar la enciclopedia completa (~128 MB).<br><br>
+                    ¿Deseas descargarla ahora? <em>(Se recomienda usar Wi-Fi)</em>
+                </p>
+                <div id="offlineDlProgressWrap" style="display: none; margin: 12px 0;">
+                    <div style="width: 100%; height: 12px; background: #E1F5FE; border-radius: 999px; overflow: hidden;">
+                        <div id="offlineDlProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #00E676, #00B0FF); transition: width 0.25s ease;"></div>
+                    </div>
+                    <div id="offlineDlPercentText" style="font-size: 12px; font-weight: 700; color: #0277BD; margin-top: 6px; text-align: center;">Preparando descarga...</div>
+                </div>
+                <p id="offlineDlErrorText" style="display: none; font-size: 12px; color: #D32F2F; font-weight: 600; margin: 8px 0; text-align: center;"></p>
+                <div class="modal-buttons" style="flex-direction: column; gap: 8px; margin-top: 12px;">
+                    <button class="btn-modal primary" id="btnStartOfflineDl">⬇️ Descargar paquete (~128 MB)</button>
+                    <button class="btn-modal secondary" id="btnCancelOfflineDl" style="font-size: 12px; padding: 8px;">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Modal de Seguridad Parental y Ajustes de Familia (Solo Adultos) -->
         <div class="parental-modal-overlay" id="pinSecurityModal">
             <div class="modal-card" style="max-width: 380px;">
                 <div style="font-size: 34px; margin-bottom: 4px;">🔐</div>
                 <h3 class="modal-title" id="pinModalTitle">Zona de Familias y Ajustes</h3>
-                <p class="modal-desc" id="pinModalDesc">Control exclusivo para adultos (padres o tutores):</p>
+                <p class="modal-desc" id="pinModalDesc">Gestión de modo, paquete offline y bloqueo por PIN opcional:</p>
                 
                 <div class="modal-body-scroll">
                     <!-- Modo Conexión Enciclopedia -->
                     <div id="pinModeDisplay" style="background: #F1F8E9; border-radius: 14px; padding: 10px; margin-bottom: 12px; text-align: center;">
                         <div style="font-size: 11px; font-weight: 700; color: #546E7A; text-transform: uppercase;">Modo de la Enciclopedia</div>
-                        <div id="pinCurrentModeLabel" style="font-size: 13px; font-weight: 700; color: #2E7D32; margin-top: 2px;">🟢 WikIAmochi 100% Offline</div>
-                        <div style="font-size: 10px; color: #78909C; margin-top: 2px;">(El Modo Online consulta exclusivamente la enciclopedia infantil Vikidia)</div>
+                        <div id="pinCurrentModeLabel" style="font-size: 13px; font-weight: 700; color: #0277BD; margin-top: 2px;">🌐 Modo Online</div>
+                        <div id="pinOfflinePkgStatus" style="font-size: 11px; color: #546E7A; margin-top: 4px;">Paquete offline: No descargado</div>
                     </div>
 
-                    <div id="pinInputSection" style="margin-bottom: 12px;">
+                    <div id="pinInputSection" style="display: none; margin-bottom: 12px;">
                         <div id="pinPromptText" style="font-size: 11px; font-weight: 700; color: #546E7A; margin-bottom: 4px; text-align: center;">Introduce tu PIN de 4 números de adulto:</div>
                         <input type="password" id="inputPinCode" maxlength="4" placeholder="••••" inputmode="numeric" style="width: 140px; text-align: center; font-family: 'Fredoka', sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 6px; padding: 6px 10px; border-radius: 14px; border: 2px solid #00B0FF; outline: none; background: white; margin: 0 auto; display: block;">
                         <p id="pinFeedback" style="font-size: 11px; margin-top: 4px; font-weight: 700; min-height: 16px; text-align: center;"></p>
@@ -1117,10 +1140,12 @@
                         </div>
                     </div>
 
-                    <!-- Panel de acciones de adulto autenticado -->
+                    <!-- Panel de acciones -->
                     <div id="parentActionsPanel" style="display: none; border-top: 1px solid #CFD8DC; padding-top: 10px; margin-top: 8px;">
                         <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <button class="btn-modal primary" id="btnToggleOnlineModeAuth" style="font-size: 12px; padding: 8px 12px;">🌐 Alternar Modo Online (Vikidia)</button>
+                            <button class="btn-modal primary" id="btnToggleOnlineModeAuth" style="font-size: 12px; padding: 8px 12px;">🟢 Cambiar a Modo 100% Offline</button>
+                            <button class="btn-modal" id="btnManageOfflinePkg" style="font-size: 12px; padding: 8px 12px; background: #E1F5FE; color: #0277BD; border: 1px solid #B3E5FC;">⬇️ Descargar Paquete Offline (~128 MB)</button>
+                            <button class="btn-modal" id="btnTogglePinConfig" style="font-size: 12px; padding: 8px 12px; background: #FFF8E1; color: #E65100; border: 1px solid #FFE082;">🔒 Activar bloqueo con PIN (Opcional)</button>
                             <button class="btn-modal" id="btnShowLicenses" style="font-size: 12px; padding: 8px 12px; background: #ECEFF1; color: #37474F;">📜 Acerca de y Licencias (GPLv3 / CC BY-SA)</button>
                             <button class="btn-modal" id="btnResetAllData" style="font-size: 12px; padding: 8px 12px; background: #FFEBEE; color: #C62828; border: 1px solid #FFCDD2;">🗑️ Borrar todos los datos de la app</button>
                         </div>
@@ -1128,7 +1153,7 @@
                 </div>
 
                 <div class="modal-buttons" style="flex-direction: column; gap: 8px; margin-top: 10px;">
-                    <button class="btn-modal primary" id="btnToggleModeConfirm">Entrar a Ajustes de Adultos</button>
+                    <button class="btn-modal primary" id="btnToggleModeConfirm" style="display: none;">Desbloquear</button>
                     <button class="btn-modal secondary" id="btnClosePinModal" style="font-size: 12px; padding: 8px;">Cerrar</button>
                 </div>
             </div>
@@ -1226,8 +1251,20 @@
         const savedCartoonStyle = localStorage.getItem('wikia_cartoon_style') || 'cartoon_flubber';
         voiceService.setCartoonTone(savedCartoonStyle);
 
-        // Control del Modo Offline y Protección por PIN (Opcional, desactivado por defecto)
-        let isOfflineOnly = localStorage.getItem('gloop_offline_only') !== 'false'; // 100% Offline por defecto
+        // Migración única v3: quitar el PIN obligatorio heredado de versiones anteriores y limpiar caché vieja
+        if (!localStorage.getItem('wikia_pin_reset_v3')) {
+            localStorage.removeItem('gloop_parent_pin');
+            localStorage.setItem('gloop_pin_enabled', 'false');
+            localStorage.removeItem('gloop_learned_knowledge');
+            localStorage.setItem('wikia_pin_reset_v3', '1');
+            if (window.Capacitor?.Plugins?.Preferences) {
+                window.Capacitor.Plugins.Preferences.remove({ key: 'gloop_parent_pin' }).catch(() => {});
+                window.Capacitor.Plugins.Preferences.set({ key: 'gloop_pin_enabled', value: 'false' }).catch(() => {});
+            }
+        }
+
+        // Control del Modo Online (por defecto) / Offline bajo demanda y PIN Opcional
+        let isOfflineOnly = localStorage.getItem('gloop_offline_only') === 'true';
         let pinEnabled = localStorage.getItem('gloop_pin_enabled') === 'true';
         let parentPin = localStorage.getItem('gloop_parent_pin') || '';
         let activeQueryId = 0; // Token de turno para evitar solapamiento de respuestas y voces
@@ -1244,26 +1281,37 @@
             if (isOfflineOnly) {
                 btnToggleOffline.classList.remove('online-mode');
                 statusDot.classList.remove('online-mode');
-                brainStatus.textContent = 'WikIAmochi 100% Offline';
+                brainStatus.textContent = 'Modo Offline';
             } else {
                 btnToggleOffline.classList.add('online-mode');
                 statusDot.classList.add('online-mode');
-                brainStatus.textContent = 'Modo Online Híbrido';
+                brainStatus.textContent = 'Modo Online';
             }
 
             if (btnPinLock && lockIcon) {
-                if (pinEnabled) {
+                if (pinEnabled && parentPin) {
                     lockIcon.textContent = '🔒';
-                    btnPinLock.title = 'PIN de seguridad activo (Toca para cambiar o desactivar)';
+                    btnPinLock.title = 'Bloqueo PIN activo (Toca para ajustes o desactivar)';
                     btnPinLock.style.borderColor = '#00B0FF';
                 } else {
                     lockIcon.textContent = '🔓';
-                    btnPinLock.title = 'Bloquear con PIN de 4 números (Opcional)';
+                    btnPinLock.title = 'Ajustes, Paquete Offline y PIN opcional';
                     btnPinLock.style.borderColor = '#CFD8DC';
                 }
             }
         }
         updateModeUI();
+
+        // Verificar coherencia en Android: si estaba marcado Offline pero falta el paquete ZIM, volver a Online
+        if (window.gloopAPI && window.gloopAPI.isAndroidCapacitor && typeof window.gloopAPI.getOfflinePackageStatus === 'function') {
+            window.gloopAPI.getOfflinePackageStatus().then((pkg) => {
+                if (isOfflineOnly && (!pkg || !pkg.downloaded)) {
+                    isOfflineOnly = false;
+                    localStorage.setItem('gloop_offline_only', 'false');
+                    updateModeUI();
+                }
+            }).catch(() => {});
+        }
 
         // Control del Modo Noche Estelar (Dark Mode)
         const btnToggleDark = document.getElementById('btnToggleDark');
@@ -1693,15 +1741,24 @@
                 .trim();
 
             const stopWords = new Set([
-                'cuantos', 'cuanto', 'cuanta', 'cuantas', 'anos', 'años', 'tiene', 'la', 'el', 'los', 'las',
+                'cuantos', 'cuántos', 'cuanto', 'cuánto', 'cuanta', 'cuánta', 'cuantas', 'cuántas',
+                'anos', 'años', 'tiene', 'tienen', 'la', 'el', 'los', 'las', 'lo', 'su', 'sus',
                 'de', 'del', 'al', 'un', 'una', 'unos', 'unas', 'en', 'que', 'qué', 'es', 'era', 'son', 'eran',
-                'fue', 'fueron', 'por', 'como', 'cómo', 'donde', 'dónde', 'gloop', 'hola', 'oye', 'dime',
-                'sabes', 'cuentame', 'cuéntame', 'explicame', 'explícame', 'hablame', 'háblame', 'sobre',
-                'acerca', 'significa', 'quiero', 'ver', 'todas', 'todos', 'cual', 'cuál', 'cuales', 'cuáles',
-                'quien', 'quién', 'quienes', 'quiénes', 'mostrar', 'muestra', 'muestrame', 'muéstrame',
-                'enseñar', 'enseña', 'enseñame', 'enséñame', 'para', 'con', 'sin', 'mas', 'más', 'pero'
+                'fue', 'fueron', 'por', 'como', 'cómo', 'donde', 'dónde', 'cuando', 'cuándo',
+                'gloop', 'hola', 'oye', 'dime', 'sabes', 'cuentame', 'cuéntame', 'explicame', 'explícame',
+                'hablame', 'háblame', 'sobre', 'acerca', 'significa', 'quiero', 'ver', 'todas', 'todos',
+                'cual', 'cuál', 'cuales', 'cuáles', 'quien', 'quién', 'quienes', 'quiénes',
+                'mostrar', 'muestra', 'muestrame', 'muéstrame', 'enseñar', 'enseña', 'enseñame', 'enséñame',
+                'para', 'con', 'sin', 'mas', 'más', 'pero', 'muy',
+                'color', 'colores', 'grande', 'grandes', 'mayor', 'pequeno', 'pequeño', 'pequena', 'pequeña',
+                'alto', 'alta', 'altos', 'largo', 'larga', 'largos', 'hay', 'existen', 'existe',
+                'mundo', 'huele', 'huelen', 'sabe', 'saben', 'pesa', 'pesan', 'mide', 'miden',
+                'vive', 'viven', 'come', 'comen', 'sirve', 'sirven', 'llama', 'llaman',
+                'hace', 'hacen', 'puede', 'pueden', 'estan', 'están', 'esta', 'está', 'tipo', 'tipos', 'forma'
             ]);
-            const searchWords = cleanKey.split(/\s+/).filter(w => !stopWords.has(w) && w.length > 1);
+            const searchWords = cleanKey
+                .split(/\s+/)
+                .filter(w => !stopWords.has(w) && w.length > 1);
             const searchQuery = searchWords.length > 0 ? searchWords.join(' ') : cleanKey || query;
 
             // Función de validación de relevancia temática para evitar falsos positivos de Xapian en el ZIM
@@ -1760,67 +1817,82 @@
                     return;
                 }
 
-                // 5. Buscar en la enciclopedia local Vikidia (ZIM offline ultrarrápido con filtro de relevancia)
-                let foundLocal = false;
-                if (window.gloopAPI && window.gloopAPI.searchVikidia) {
+                // Auxiliar para búsqueda en bóveda local ZIM (cuando esté descargada o en Electron)
+                async function tryLocalZimSearch() {
+                    if (!(window.gloopAPI && window.gloopAPI.searchVikidia)) return false;
                     try {
                         let data = await window.gloopAPI.searchVikidia(searchQuery);
                         let bestMatch = data && data.found && data.results ? findBestZimMatch(data.results, searchWords, cleanKey) : null;
 
                         if (!bestMatch && searchWords.length > 1) {
-                            // Reintentar con el sustantivo principal
                             const retryWord = searchWords[searchWords.length - 1];
                             data = await window.gloopAPI.searchVikidia(retryWord);
                             bestMatch = data && data.found && data.results ? findBestZimMatch(data.results, [retryWord], retryWord) : null;
                         }
 
-                        if (currentQueryId !== activeQueryId) return;
+                        if (currentQueryId !== activeQueryId) return true;
 
                         if (bestMatch) {
                             const response = personality.craftResponse(query, bestMatch.title, bestMatch.snippet, bestMatch.imagePath);
-                            if (currentQueryId !== activeQueryId) return;
+                            if (currentQueryId !== activeQueryId) return true;
                             speak(response.speechText, 'vikidia');
                             showIllustration(bestMatch.imagePath, `Ilustración: ${bestMatch.title}`);
-                            foundLocal = true;
+                            return true;
                         }
                     } catch (e) {
                         console.warn('Consulta ZIM local error:', e);
                     }
+                    return false;
                 }
 
-                if (currentQueryId !== activeQueryId) return;
-                if (foundLocal) return;
-
-                // 6. Si el modo 100% Offline está activo: NO tocar internet
+                // 5. MODO 100% OFFLINE: Buscar únicamente en la bóveda ZIM local sin tocar internet
                 if (isOfflineOnly) {
+                    const foundLocal = await tryLocalZimSearch();
                     if (currentQueryId !== activeQueryId) return;
+                    if (foundLocal) return;
+
                     speak(`¡Gloop! En la enciclopedia WikIAmochi offline no encuentro ese tema. ¿Quieres que busquemos sobre los dinosaurios, planetas o animales?`, 'curated');
                     showIllustration(null);
                     return;
                 }
 
-                // 7. Si el Modo Online Híbrido está activado: consultar con filtro infantil y timeout estricto (máximo 2.2 s)
-                speechTextEl.textContent = `¡Gloop! Buscando en mi biblioteca mágica para responderte...`;
-                const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), 2200));
-                let learned = await Promise.race([learner.learnConcept(searchQuery), timeoutPromise]);
-                if (currentQueryId !== activeQueryId) return;
-
-                if (!learned && searchQuery !== cleanKey && cleanKey) {
-                    learned = await Promise.race([learner.learnConcept(cleanKey), timeoutPromise]);
+                // 6. MODO ONLINE (Por defecto): Consultar fuentes enciclopédicas filtradas (máx. 7 s)
+                const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine !== false;
+                if (isOnlineNow) {
+                    speechTextEl.textContent = `¡Gloop! Buscando en mi enciclopedia mágica para responderte...`;
+                    const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), 7000));
+                    let learned = await Promise.race([learner.learnConcept(searchQuery), timeoutPromise]);
                     if (currentQueryId !== activeQueryId) return;
+
+                    if (!learned && searchWords.length > 1) {
+                        const mainNoun = searchWords[searchWords.length - 1];
+                        learned = await Promise.race([learner.learnConcept(mainNoun), timeoutPromise]);
+                        if (currentQueryId !== activeQueryId) return;
+                    }
+
+                    if (learned) {
+                        const response = personality.craftResponse(query, learned.title, learned.snippet, learned.imageUrl);
+                        if (currentQueryId !== activeQueryId) return;
+                        speak(response.speechText, 'vikidia');
+                        showIllustration(learned.imageUrl, `Ilustración: ${learned.title}`);
+                        return;
+                    }
                 }
 
-                if (learned) {
-                    const response = personality.craftResponse(query, learned.title, learned.snippet, learned.imageUrl);
-                    if (currentQueryId !== activeQueryId) return;
-                    speak(response.speechText, 'vikidia');
-                    showIllustration(learned.imageUrl, `Ilustración: ${learned.title}`);
+                // 7. Si falló internet o no está disponible, probar si el paquete ZIM offline ya está descargado como respaldo
+                const foundBackup = await tryLocalZimSearch();
+                if (currentQueryId !== activeQueryId) return;
+                if (foundBackup) return;
+
+                // 8. Aviso amigable si no hay conexión a internet
+                await showIllustration(null);
+                if (currentQueryId !== activeQueryId) return;
+                if (!isOnlineNow) {
+                    speak(`¡Gloop! Ahora mismo no tienes conexión a internet. Conéctate o descarga el paquete Offline arriba para usar la enciclopedia sin red.`, 'curated');
                     return;
                 }
 
-                // 8. Fallback cariñoso si no se encuentra ni local ni online
-                await showIllustration(null);
-                if (currentQueryId !== activeQueryId) return;
+                // 9. Fallback cariñoso si el tema no existe en Vikidia
                 speak(`¡Gloop! Es un misterio tan grande que aún no lo sé. ¿Quieres que investiguemos sobre dinosaurios o los planetas?`, 'curated');
             } catch (err) {
                 if (currentQueryId !== activeQueryId) return;
@@ -2119,16 +2191,19 @@
             voiceModal.style.display = 'none';
         });
 
-        // Control de Seguridad Parental y Zona de Familias
+        // Control de Seguridad Parental, Zona de Familias y Paquete Offline Bajo Demanda
         const pinSecurityModal = document.getElementById('pinSecurityModal');
         const btnToggleModeConfirm = document.getElementById('btnToggleModeConfirm');
         const btnClosePinModal = document.getElementById('btnClosePinModal');
         const inputPinCode = document.getElementById('inputPinCode');
         const pinFeedback = document.getElementById('pinFeedback');
         const pinCurrentModeLabel = document.getElementById('pinCurrentModeLabel');
+        const pinOfflinePkgStatus = document.getElementById('pinOfflinePkgStatus');
         const pinPromptText = document.getElementById('pinPromptText');
         const parentActionsPanel = document.getElementById('parentActionsPanel');
         const btnToggleOnlineModeAuth = document.getElementById('btnToggleOnlineModeAuth');
+        const btnManageOfflinePkg = document.getElementById('btnManageOfflinePkg');
+        const btnTogglePinConfig = document.getElementById('btnTogglePinConfig');
         const btnShowLicenses = document.getElementById('btnShowLicenses');
         const btnResetAllData = document.getElementById('btnResetAllData');
         const btnForgotPin = document.getElementById('btnForgotPin');
@@ -2140,101 +2215,46 @@
         const licensesModal = document.getElementById('licensesModal');
         const btnCloseLicensesModal = document.getElementById('btnCloseLicensesModal');
 
+        // Modal de Descarga Bajo Demanda del Paquete Offline
+        const offlineDownloadModal = document.getElementById('offlineDownloadModal');
+        const offlineDlDesc = document.getElementById('offlineDlDesc');
+        const offlineDlProgressWrap = document.getElementById('offlineDlProgressWrap');
+        const offlineDlProgressBar = document.getElementById('offlineDlProgressBar');
+        const offlineDlPercentText = document.getElementById('offlineDlPercentText');
+        const offlineDlErrorText = document.getElementById('offlineDlErrorText');
+        const btnStartOfflineDl = document.getElementById('btnStartOfflineDl');
+        const btnCancelOfflineDl = document.getElementById('btnCancelOfflineDl');
+
         let mathExpectedAnswer = null;
+        let pinActionAfterUnlock = 'panel'; // 'panel' | 'toggleMode' | 'setNewPin'
+        let dlPollInterval = null;
+        let switchOfflineAfterDl = false;
 
-        function updateParentModalUI() {
-            if (isOfflineOnly) {
-                pinCurrentModeLabel.textContent = '🟢 WikIAmochi 100% Offline';
-                pinCurrentModeLabel.style.color = '#2E7D32';
-                btnToggleOnlineModeAuth.textContent = '🌐 Cambiar a Modo Online (Solo Vikidia)';
-            } else {
-                pinCurrentModeLabel.textContent = '🌐 Modo Online Híbrido (Vikidia)';
-                pinCurrentModeLabel.style.color = '#0277BD';
-                btnToggleOnlineModeAuth.textContent = '🟢 Cambiar a Modo 100% Offline';
+        async function checkOfflinePackageAvailable() {
+            if (!window.gloopAPI) return false;
+            if (!window.gloopAPI.isAndroidCapacitor) {
+                const st = await window.gloopAPI.getStatus?.();
+                return Boolean(st && st.zimReady);
             }
-
-            if (!parentPin) {
-                pinPromptText.textContent = 'Crea tu PIN de 4 números para la Zona de Adultos:';
-                btnToggleModeConfirm.textContent = 'Crear PIN y Acceder';
-                btnForgotPin.style.display = 'none';
-            } else {
-                pinPromptText.textContent = 'Introduce tu PIN de 4 números de adulto:';
-                btnToggleModeConfirm.textContent = 'Desbloquear Zona de Adultos';
-                btnForgotPin.style.display = 'inline-block';
+            if (typeof window.gloopAPI.getOfflinePackageStatus === 'function') {
+                const pkg = await window.gloopAPI.getOfflinePackageStatus();
+                return Boolean(pkg && pkg.downloaded);
             }
+            return false;
         }
 
-        function openPinModal() {
-            inputPinCode.value = '';
-            pinFeedback.textContent = '';
-            mathChallengeBox.style.display = 'none';
-            parentActionsPanel.style.display = 'none';
-            document.getElementById('pinInputSection').style.display = 'block';
-            btnToggleModeConfirm.style.display = 'block';
-            updateParentModalUI();
-            pinSecurityModal.style.display = 'flex';
-            setTimeout(() => inputPinCode.focus(), 150);
-        }
-
-        function closePinModal() {
-            pinSecurityModal.style.display = 'none';
-            mathChallengeBox.style.display = 'none';
-            parentActionsPanel.style.display = 'none';
-        }
-
-        // Abrir puerta parental al pulsar el botón de modo offline o el candado
-        btnToggleOffline.addEventListener('click', openPinModal);
-        if (btnPinLock) {
-            btnPinLock.addEventListener('click', openPinModal);
-        }
-        btnClosePinModal.addEventListener('click', closePinModal);
-
-        // Validación o Creación de PIN
-        btnToggleModeConfirm.addEventListener('click', async () => {
-            const entered = inputPinCode.value.trim();
-            if (!/^\d{4}$/.test(entered)) {
-                pinFeedback.style.color = '#D32F2F';
-                pinFeedback.textContent = 'El PIN debe ser exactamente de 4 números.';
-                inputPinCode.focus();
-                return;
-            }
-
-            if (!parentPin) {
-                // Creación de PIN por primera vez
-                parentPin = entered;
-                pinEnabled = true;
-                localStorage.setItem('gloop_parent_pin', parentPin);
-                localStorage.setItem('gloop_pin_enabled', 'true');
-                if (window.Capacitor?.Plugins?.Preferences) {
-                    await window.Capacitor.Plugins.Preferences.set({ key: 'gloop_parent_pin', value: parentPin });
-                    await window.Capacitor.Plugins.Preferences.set({ key: 'gloop_pin_enabled', value: 'true' });
+        async function setEncyclopediaMode(offlineTarget) {
+            if (offlineTarget) {
+                const hasPkg = await checkOfflinePackageAvailable();
+                if (!hasPkg) {
+                    openOfflineDownloadModal(true);
+                    return false;
                 }
-                pinFeedback.style.color = '#2E7D32';
-                pinFeedback.textContent = '✓ PIN creado con éxito.';
-            } else if (entered !== parentPin) {
-                pinFeedback.style.color = '#D32F2F';
-                pinFeedback.textContent = '✗ PIN incorrecto.';
-                inputPinCode.value = '';
-                inputPinCode.focus();
-                return;
+                if (window.gloopAPI && typeof window.gloopAPI.initOfflineEngine === 'function') {
+                    window.gloopAPI.initOfflineEngine();
+                }
             }
-
-            // Desbloqueo exitoso de la Zona de Adultos
-            document.getElementById('pinInputSection').style.display = 'none';
-            btnToggleModeConfirm.style.display = 'none';
-            parentActionsPanel.style.display = 'block';
-            pinFeedback.textContent = '';
-        });
-
-        inputPinCode.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                btnToggleModeConfirm.click();
-            }
-        });
-
-        // Alternar modo online desde la zona de adultos
-        btnToggleOnlineModeAuth.addEventListener('click', async () => {
-            isOfflineOnly = !isOfflineOnly;
+            isOfflineOnly = offlineTarget;
             localStorage.setItem('gloop_offline_only', isOfflineOnly ? 'true' : 'false');
             if (window.Capacitor?.Plugins?.Preferences) {
                 await window.Capacitor.Plugins.Preferences.set({
@@ -2246,9 +2266,323 @@
             updateParentModalUI();
             playCuteChime();
             if (isOfflineOnly) {
-                speak('¡Modo WikIAmochi 100% Offline activado!', 'curated');
+                speak('¡Modo 100% Offline activado! Ya puedes aprender sin internet.', 'curated');
             } else {
-                speak('¡Modo Online Vikidia activado con supervisión!', 'curated');
+                speak('¡Modo Online activado!', 'curated');
+            }
+            return true;
+        }
+
+        function stopDlPolling() {
+            if (dlPollInterval) {
+                clearInterval(dlPollInterval);
+                dlPollInterval = null;
+            }
+        }
+
+        function resetOfflineDlModalUI() {
+            offlineDlProgressWrap.style.display = 'none';
+            offlineDlProgressBar.style.width = '0%';
+            offlineDlPercentText.textContent = 'Preparando descarga...';
+            offlineDlErrorText.style.display = 'none';
+            offlineDlErrorText.textContent = '';
+            btnStartOfflineDl.style.display = 'block';
+            btnStartOfflineDl.disabled = false;
+            btnCancelOfflineDl.textContent = 'Cancelar';
+        }
+
+        function openOfflineDownloadModal(autoSwitchOffline = true) {
+            switchOfflineAfterDl = autoSwitchOffline;
+            resetOfflineDlModalUI();
+            offlineDownloadModal.style.display = 'flex';
+        }
+
+        function closeOfflineDownloadModal() {
+            stopDlPolling();
+            offlineDownloadModal.style.display = 'none';
+        }
+
+        btnStartOfflineDl.addEventListener('click', async () => {
+            if (!window.gloopAPI || typeof window.gloopAPI.startOfflineDownload !== 'function') {
+                offlineDlErrorText.style.display = 'block';
+                offlineDlErrorText.textContent = 'La descarga bajo demanda solo está disponible en Android.';
+                return;
+            }
+            if (typeof navigator !== 'undefined' && !navigator.onLine) {
+                offlineDlErrorText.style.display = 'block';
+                offlineDlErrorText.textContent = 'No tienes conexión a internet ahora mismo. Conéctate a Wi-Fi para descargar el paquete.';
+                return;
+            }
+
+            offlineDlErrorText.style.display = 'none';
+            offlineDlProgressWrap.style.display = 'block';
+            btnStartOfflineDl.style.display = 'none';
+            btnCancelOfflineDl.textContent = 'Cancelar descarga';
+
+            await window.gloopAPI.startOfflineDownload();
+            stopDlPolling();
+            dlPollInterval = setInterval(async () => {
+                try {
+                    const st = await window.gloopAPI.getOfflinePackageStatus();
+                    if (!st) return;
+
+                    if (st.downloaded) {
+                        stopDlPolling();
+                        offlineDlProgressBar.style.width = '100%';
+                        offlineDlPercentText.textContent = '¡Descarga completada! Abriendo enciclopedia...';
+                        if (typeof window.gloopAPI.initOfflineEngine === 'function') {
+                            await window.gloopAPI.initOfflineEngine();
+                        }
+                        closeOfflineDownloadModal();
+                        if (switchOfflineAfterDl) {
+                            await setEncyclopediaMode(true);
+                        } else {
+                            await updateParentModalUI();
+                            speak('¡Paquete offline descargado con éxito!', 'curated');
+                        }
+                        return;
+                    }
+
+                    if (st.error) {
+                        stopDlPolling();
+                        offlineDlProgressWrap.style.display = 'none';
+                        offlineDlErrorText.style.display = 'block';
+                        offlineDlErrorText.textContent = st.error;
+                        btnStartOfflineDl.style.display = 'block';
+                        btnCancelOfflineDl.textContent = 'Cerrar';
+                        return;
+                    }
+
+                    const pct = typeof st.progress === 'number' ? st.progress : 0;
+                    const mbDone = st.downloadedBytes ? (st.downloadedBytes / (1024 * 1024)).toFixed(1) : '0.0';
+                    const mbTotal = st.totalBytes > 0 ? (st.totalBytes / (1024 * 1024)).toFixed(1) : '~128';
+                    offlineDlProgressBar.style.width = `${pct}%`;
+                    offlineDlPercentText.textContent = `Descargando: ${pct}% (${mbDone} MB / ${mbTotal} MB)`;
+                } catch (e) {}
+            }, 400);
+        });
+
+        btnCancelOfflineDl.addEventListener('click', async () => {
+            stopDlPolling();
+            if (window.gloopAPI && typeof window.gloopAPI.cancelOfflineDownload === 'function') {
+                await window.gloopAPI.cancelOfflineDownload();
+            }
+            closeOfflineDownloadModal();
+        });
+
+        async function updateParentModalUI() {
+            if (isOfflineOnly) {
+                pinCurrentModeLabel.textContent = '🟢 Modo 100% Offline';
+                pinCurrentModeLabel.style.color = '#2E7D32';
+                btnToggleOnlineModeAuth.textContent = '🌐 Cambiar a Modo Online';
+            } else {
+                pinCurrentModeLabel.textContent = '🌐 Modo Online';
+                pinCurrentModeLabel.style.color = '#0277BD';
+                btnToggleOnlineModeAuth.textContent = '🟢 Cambiar a Modo 100% Offline';
+            }
+
+            const hasPkg = await checkOfflinePackageAvailable();
+            if (pinOfflinePkgStatus) {
+                pinOfflinePkgStatus.textContent = hasPkg
+                    ? 'Paquete offline: ✓ Descargado en el dispositivo'
+                    : 'Paquete offline: No descargado (~128 MB)';
+                pinOfflinePkgStatus.style.color = hasPkg ? '#2E7D32' : '#546E7A';
+            }
+            if (btnManageOfflinePkg) {
+                if (hasPkg) {
+                    btnManageOfflinePkg.textContent = '🗑️ Borrar Paquete Offline (Liberar ~128 MB)';
+                    btnManageOfflinePkg.style.background = '#FFF3E0';
+                    btnManageOfflinePkg.style.color = '#E65100';
+                    btnManageOfflinePkg.style.borderColor = '#FFE0B2';
+                } else {
+                    btnManageOfflinePkg.textContent = '⬇️ Descargar Paquete Offline (~128 MB)';
+                    btnManageOfflinePkg.style.background = '#E1F5FE';
+                    btnManageOfflinePkg.style.color = '#0277BD';
+                    btnManageOfflinePkg.style.borderColor = '#B3E5FC';
+                }
+            }
+
+            if (btnTogglePinConfig) {
+                if (pinEnabled && parentPin) {
+                    btnTogglePinConfig.textContent = '🔓 Desactivar bloqueo con PIN';
+                    btnTogglePinConfig.style.background = '#E8F5E9';
+                    btnTogglePinConfig.style.color = '#2E7D32';
+                    btnTogglePinConfig.style.borderColor = '#C8E6C9';
+                } else {
+                    btnTogglePinConfig.textContent = '🔒 Activar bloqueo con PIN (Opcional)';
+                    btnTogglePinConfig.style.background = '#FFF8E1';
+                    btnTogglePinConfig.style.color = '#E65100';
+                    btnTogglePinConfig.style.borderColor = '#FFE082';
+                }
+            }
+        }
+
+        function showPinPrompt(mode) {
+            pinActionAfterUnlock = mode;
+            inputPinCode.value = '';
+            pinFeedback.textContent = '';
+            mathChallengeBox.style.display = 'none';
+            parentActionsPanel.style.display = 'none';
+            document.getElementById('pinInputSection').style.display = 'block';
+            btnToggleModeConfirm.style.display = 'block';
+
+            if (mode === 'setNewPin') {
+                pinPromptText.textContent = 'Elige un PIN de 4 números para proteger los ajustes y cambios de modo:';
+                btnToggleModeConfirm.textContent = 'Guardar y Activar PIN';
+                btnForgotPin.style.display = 'none';
+            } else {
+                pinPromptText.textContent = mode === 'toggleMode'
+                    ? 'Introduce tu PIN de 4 números para cambiar de modo:'
+                    : 'Introduce tu PIN de 4 números de adulto:';
+                btnToggleModeConfirm.textContent = 'Desbloquear';
+                btnForgotPin.style.display = 'inline-block';
+            }
+            setTimeout(() => inputPinCode.focus(), 150);
+        }
+
+        async function openPinModal(mode = 'panel') {
+            await updateParentModalUI();
+            if (pinEnabled && parentPin) {
+                showPinPrompt(mode);
+            } else {
+                // Sin PIN activado: acceso directo al panel sin bloquear al usuario
+                document.getElementById('pinInputSection').style.display = 'none';
+                btnToggleModeConfirm.style.display = 'none';
+                mathChallengeBox.style.display = 'none';
+                parentActionsPanel.style.display = 'block';
+            }
+            pinSecurityModal.style.display = 'flex';
+        }
+
+        function closePinModal() {
+            pinSecurityModal.style.display = 'none';
+            mathChallengeBox.style.display = 'none';
+            parentActionsPanel.style.display = 'none';
+        }
+
+        // Píldora de Modo Online / Offline: libre por defecto; solo pide PIN si el usuario activó el bloqueo
+        btnToggleOffline.addEventListener('click', async () => {
+            if (pinEnabled && parentPin) {
+                openPinModal('toggleMode');
+                return;
+            }
+            await setEncyclopediaMode(!isOfflineOnly);
+        });
+
+        // Candado superior: abre la Zona de Familias y Ajustes
+        if (btnPinLock) {
+            btnPinLock.addEventListener('click', () => openPinModal('panel'));
+        }
+        btnClosePinModal.addEventListener('click', closePinModal);
+
+        // Validación o Creación de PIN opcional
+        btnToggleModeConfirm.addEventListener('click', async () => {
+            const entered = inputPinCode.value.trim();
+            if (!/^\d{4}$/.test(entered)) {
+                pinFeedback.style.color = '#D32F2F';
+                pinFeedback.textContent = 'El PIN debe ser exactamente de 4 números.';
+                inputPinCode.focus();
+                return;
+            }
+
+            if (pinActionAfterUnlock === 'setNewPin') {
+                parentPin = entered;
+                pinEnabled = true;
+                localStorage.setItem('gloop_parent_pin', parentPin);
+                localStorage.setItem('gloop_pin_enabled', 'true');
+                if (window.Capacitor?.Plugins?.Preferences) {
+                    await window.Capacitor.Plugins.Preferences.set({ key: 'gloop_parent_pin', value: parentPin });
+                    await window.Capacitor.Plugins.Preferences.set({ key: 'gloop_pin_enabled', value: 'true' });
+                }
+                updateModeUI();
+                await updateParentModalUI();
+                document.getElementById('pinInputSection').style.display = 'none';
+                btnToggleModeConfirm.style.display = 'none';
+                parentActionsPanel.style.display = 'block';
+                pinFeedback.textContent = '';
+                playCuteChime();
+                return;
+            }
+
+            if (entered !== parentPin) {
+                pinFeedback.style.color = '#D32F2F';
+                pinFeedback.textContent = '✗ PIN incorrecto.';
+                inputPinCode.value = '';
+                inputPinCode.focus();
+                return;
+            }
+
+            // Desbloqueo exitoso
+            pinFeedback.textContent = '';
+            if (pinActionAfterUnlock === 'toggleMode') {
+                closePinModal();
+                await setEncyclopediaMode(!isOfflineOnly);
+                return;
+            }
+
+            document.getElementById('pinInputSection').style.display = 'none';
+            btnToggleModeConfirm.style.display = 'none';
+            parentActionsPanel.style.display = 'block';
+        });
+
+        inputPinCode.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                btnToggleModeConfirm.click();
+            }
+        });
+
+        // Alternar modo desde la zona de ajustes
+        btnToggleOnlineModeAuth.addEventListener('click', async () => {
+            const targetOffline = !isOfflineOnly;
+            if (targetOffline) {
+                const hasPkg = await checkOfflinePackageAvailable();
+                if (!hasPkg) {
+                    closePinModal();
+                    openOfflineDownloadModal(true);
+                    return;
+                }
+            }
+            await setEncyclopediaMode(targetOffline);
+        });
+
+        // Descargar o borrar paquete offline manualmente
+        btnManageOfflinePkg.addEventListener('click', async () => {
+            const hasPkg = await checkOfflinePackageAvailable();
+            if (!hasPkg) {
+                closePinModal();
+                openOfflineDownloadModal(false);
+                return;
+            }
+            const ok = confirm('¿Deseas borrar el paquete Offline descargado para liberar ~128 MB de espacio? (Siempre podrás volver a descargarlo si tienes Wi-Fi).');
+            if (!ok) return;
+
+            if (window.gloopAPI && typeof window.gloopAPI.deleteOfflinePackage === 'function') {
+                await window.gloopAPI.deleteOfflinePackage();
+            }
+            if (isOfflineOnly) {
+                await setEncyclopediaMode(false);
+            } else {
+                await updateParentModalUI();
+            }
+            alert('✓ Paquete offline eliminado correctamente.');
+        });
+
+        // Activar o desactivar bloqueo con PIN opcional
+        btnTogglePinConfig.addEventListener('click', async () => {
+            if (pinEnabled && parentPin) {
+                parentPin = '';
+                pinEnabled = false;
+                localStorage.removeItem('gloop_parent_pin');
+                localStorage.setItem('gloop_pin_enabled', 'false');
+                if (window.Capacitor?.Plugins?.Preferences) {
+                    await window.Capacitor.Plugins.Preferences.remove({ key: 'gloop_parent_pin' });
+                    await window.Capacitor.Plugins.Preferences.set({ key: 'gloop_pin_enabled', value: 'false' });
+                }
+                updateModeUI();
+                await updateParentModalUI();
+                playCuteChime();
+            } else {
+                showPinPrompt('setNewPin');
             }
         });
 
@@ -2282,11 +2616,13 @@
                     await window.Capacitor.Plugins.Preferences.remove({ key: 'gloop_parent_pin' });
                     await window.Capacitor.Plugins.Preferences.set({ key: 'gloop_pin_enabled', value: 'false' });
                 }
-                alert('✓ Reto superado. Tu PIN anterior ha sido restablecido. Puedes crear uno nuevo ahora.');
+                updateModeUI();
+                await updateParentModalUI();
+                alert('✓ Reto superado. El bloqueo con PIN ha sido desactivado.');
                 mathChallengeBox.style.display = 'none';
-                document.getElementById('pinInputSection').style.display = 'block';
-                btnToggleModeConfirm.style.display = 'block';
-                updateParentModalUI();
+                document.getElementById('pinInputSection').style.display = 'none';
+                btnToggleModeConfirm.style.display = 'none';
+                parentActionsPanel.style.display = 'block';
             } else {
                 alert('✗ Resultado incorrecto. Inténtalo de nuevo.');
                 inputMathAnswer.value = '';
@@ -2302,9 +2638,9 @@
             licensesModal.style.display = 'none';
         });
 
-        // Borrar todos los datos de la app (memoria, preferencias, PIN)
+        // Borrar todos los datos de la app (memoria, preferencias, PIN y paquete offline si existiera)
         btnResetAllData.addEventListener('click', async () => {
-            const confirmed = confirm('¿Estás seguro de que deseas borrar todos los datos, memoria y preferencias de WikIAmochi? La aplicación se reiniciará por completo.');
+            const confirmed = confirm('¿Estás seguro de que deseas borrar todos los datos, memoria, paquete offline y preferencias de WikIAmochi? La aplicación se reiniciará por completo.');
             if (!confirmed) return;
 
             localStorage.clear();
@@ -2314,6 +2650,11 @@
                 } catch (e) {
                     console.warn('Error al limpiar Capacitor Preferences:', e);
                 }
+            }
+            if (window.gloopAPI && typeof window.gloopAPI.deleteOfflinePackage === 'function') {
+                try {
+                    await window.gloopAPI.deleteOfflinePackage();
+                } catch (e) {}
             }
             alert('✓ Todos los datos han sido eliminados correctamente.');
             window.location.reload();

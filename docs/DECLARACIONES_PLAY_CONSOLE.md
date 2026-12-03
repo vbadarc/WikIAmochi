@@ -32,9 +32,9 @@ Este documento proporciona las respuestas formales para todas las declaraciones 
 ## 3. Acceso a Aplicaciones (Credenciales de Prueba)
 
 - **¿Todas las funciones de tu aplicación están disponibles sin restricciones especiales?**
-  - **SÍ**, todas las funciones están disponibles sin credenciales.
+  - **SÍ**, todas las funciones están disponibles sin credenciales ni bloqueos obligatorios.
   - *Instrucción para revisores de Google:*  
-    "La aplicación es una enciclopedia escolar infantil de acceso libre. Para acceder a la Zona de Familias (Ajustes de Adultos), si no se ha configurado un PIN, el revisor puede definir libremente cualquier código de 4 dígitos (ej: 1234). En caso de olvidar el PIN, existe un botón de reto matemático que permite restablecerlo al instante."
+    "La aplicación es una enciclopedia escolar infantil de acceso libre. Arranca en Modo Online y permite cambiar libremente a Modo Offline (con descarga opcional bajo demanda del paquete local). El bloqueo por PIN en la Zona de Familias está desactivado por defecto y es totalmente opcional para los padres."
 
 ---
 
