@@ -1,13 +1,42 @@
 /**
  * onlineLearner.js - Módulo de aprendizaje por internet seguro para niños
  * Consulta fuentes verificadas (API infantil y respaldo escolar de Wikipedia),
- * prioriza el sujeto principal, evalúa relevancia real del texto y filtra por seguridad infantil.
+ * usa autocorrección ortográfica (srinfo=suggestion + fonética española),
+ * evalúa artículos completos por secciones y guarda caché compactada v5.
  */
 
-const CACHE_STORAGE_KEY = 'gloop_learned_knowledge_v4';
-const MAX_EXTRACT_CHARS = 25000;
+import {
+    analyzeQuestion,
+    normalizeBase,
+    stemSpanish,
+    fuzzyWordMatch,
+    spanishPhonetic,
+    TITLE_ACCENT_MAP
+} from './textNormalizer.js';
+
+const CACHE_STORAGE_KEY = 'gloop_learned_knowledge_v6';
+const MAX_EVAL_CHARS = 120000;
+const MAX_CACHE_CHARS = 10000;
 const DISAMBIGUATION_RE = /(?:puede referirse a|hace referencia a varios art[ií]culos|designa a:|t[eé]rmino puede hacer referencia)/i;
-const ANIMAL_ATTR_RE = /\b(?:rosa|rosas|rosado|color|comen|come|duermen|duerme|viven|vive|pluma|plumas|alas|patas|pico|cola|pelaje|piel)\b/i;
+const ANIMAL_ATTR_RE = /\b(?:rosa|rosas|rosado|color|comen|come|duermen|duerme|viven|vive|pluma|plumas|alas|patas|pico|cola|pelaje|piel|corazones|corazon|camuflaje)\b/i;
+const LIST_TITLE_RE = /^(?:animales en |lista de |anexo:|categoria:|tipos de |clasificacion de )/i;
+const NON_BIO_TITLE_RE = /revoluci[oó]n|protesta|elecciones|pel[ií]cula|canci[oó]n|[aá]lbum|discograf[ií]a/i;
+const NON_ENCYCLOPEDIC_INTRO_RE = /\b(?:historieta|c[oó]mic|novela|pel[ií]cula|canci[oó]n|[aá]lbum musical|sencillo de|serie de televisi[oó]n|videojuego|episodio de|obra de teatro|manga|anime|mortadelo|filem[oó]n)\b/i;
+const BIO_RE = /\b(?:animal|ave|p[aá]jaro|mam[ií]fero|especie|taxonom[ií]a|pez|peces|reptil|insecto|cet[aá]ceo|crust[aá]ceo|anfibio|vertebrado|invertebrado|cefal[oó]podo|molusco|plumaje|depredador|c[aá]nido|felino|quelonio|saurio)\b/i;
+
+const INTENT_REFINEMENT_TERMS = {
+    diet: 'alimentacion dieta',
+    lifespan: 'esperanza de vida longevidad anos',
+    habitat: 'habitat distribucion',
+    inventor: 'inventor historia',
+    color: 'cambio de color camuflaje pigmento',
+    size_speed: 'tamano peso velocidad',
+    quantity: 'anatomia numero',
+    cause_why: 'formacion origen causa',
+    process_how: 'como funciona mecanismo',
+    population: 'poblacion habitantes demografia',
+    capital: 'capital'
+};
 
 export class OnlineLearner {
     constructor(personalityInstance = null) {
@@ -23,17 +52,11 @@ export class OnlineLearner {
     }
 
     _norm(str) {
-        if (!str) return '';
-        return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        return normalizeBase(str);
     }
 
     _stem(word) {
-        const w = this._norm(word).replace(/[^a-z0-9]/g, '');
-        if (!w) return '';
-        if (w.endsWith('ces') && w.length > 4) return w.slice(0, -3) + 'z';
-        if (w.endsWith('es') && w.length > 4) return w.slice(0, -2);
-        if (w.endsWith('s') && w.length > 3) return w.slice(0, -1);
-        return w;
+        return stemSpanish(word);
     }
 
     async initLocalMemory() {
@@ -42,7 +65,7 @@ export class OnlineLearner {
                 const stored = await window.gloopAPI.getLearnedMemory();
                 if (stored && typeof stored === 'object') {
                     for (const [k, v] of Object.entries(stored)) {
-                        if (v && v.v === 4) {
+                        if (v && v.v === 6) {
                             this.cache.set(k.toLowerCase(), v);
                         }
                     }
@@ -53,7 +76,7 @@ export class OnlineLearner {
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     for (const [k, v] of Object.entries(parsed)) {
-                        if (v && v.v === 4) {
+                        if (v && v.v === 6) {
                             this.cache.set(k.toLowerCase(), v);
                         }
                     }
@@ -70,15 +93,20 @@ export class OnlineLearner {
         return this.cache.get(key) || null;
     }
 
-    /**
-     * Selecciona los mejores candidatos de búsqueda (sujeto en título o snippet + acción/semántica en título o snippet)
-     */
-    _pickBestCandidates(candidates, subjects, keywords, limit = 2, isRefined = false) {
+    _titleMatchesFuzzy(normTitle, targetWord) {
+        if (!normTitle || !targetWord) return false;
+        const targetStem = this._stem(targetWord);
+        const targetPh = spanishPhonetic(targetStem || targetWord);
+        if (targetPh.length >= 3 && spanishPhonetic(normTitle).includes(targetPh)) return true;
+        const titleTokens = normTitle.split(/[\s_()\-–,]+/).filter(Boolean);
+        return titleTokens.some(t => fuzzyWordMatch(t, targetWord));
+    }
+
+    _pickBestCandidates(candidates, subjects, focusTerms, limit = 2, isRefined = false) {
         if (!Array.isArray(candidates) || candidates.length === 0) return [];
-        const subjectStems = subjects.map(w => this._stem(w)).filter(w => w.length >= 3);
-        const primaryStem = subjectStems[0] || '';
-        const keywordStems = keywords.map(w => this._stem(w)).filter(w => w.length >= 3);
-        const actionStems = keywordStems.filter(k => !subjectStems.includes(k));
+        const cleanSubjects = subjects.map(w => this._norm(w)).filter(w => w.length >= 2);
+        const primary = cleanSubjects[0] || '';
+        const cleanFocus = focusTerms.map(w => this._norm(w)).filter(w => w.length >= 3 && !cleanSubjects.includes(w));
 
         const scored = [];
 
@@ -88,37 +116,42 @@ export class OnlineLearner {
             if (normTitle.includes('desambiguacion') || normTitle.startsWith('anexo:') || normTitle.startsWith('categoria:')) continue;
 
             const normSnippet = this._norm((item.snippet || '').replace(/<[^>]+>/g, ' '));
-            const titleTokens = normTitle.split(/[\s_()\-–,]+/).filter(Boolean).map(t => this._stem(t));
+            const titleTokens = normTitle.split(/[\s_()\-–,]+/).filter(Boolean);
             let score = 0;
 
-            const primaryInTitle = primaryStem && (
-                normTitle.includes(primaryStem) ||
-                titleTokens.some(t => t === primaryStem || (primaryStem.length >= 4 && (t.startsWith(primaryStem) || primaryStem.startsWith(t))))
+            if (LIST_TITLE_RE.test(normTitle)) score -= 40;
+
+            const primaryInTitle = primary && this._titleMatchesFuzzy(normTitle, primary);
+            const primaryInSnippet = primary && (
+                normSnippet.includes(this._stem(primary)) ||
+                (spanishPhonetic(this._stem(primary)).length >= 4 && spanishPhonetic(normSnippet).includes(spanishPhonetic(this._stem(primary))))
             );
-            const primaryInSnippet = primaryStem && normSnippet.includes(primaryStem);
 
-            const actionInTitle = actionStems.some(a => normTitle.includes(a) || ((a.startsWith('duerm') || a.startsWith('dorm')) && normTitle.includes('sueno')));
-            const actionInSnippet = actionStems.some(a => normSnippet.includes(a));
+            const focusInTitle = cleanFocus.some(a => this._titleMatchesFuzzy(normTitle, a) || ((a.startsWith('duerm') || a.startsWith('dorm')) && normTitle.includes('sueno')));
+            const focusInSnippet = cleanFocus.some(a => normSnippet.includes(this._stem(a)));
 
-            // Exigir que el sujeto principal aparezca en título o snippet
-            if (primaryStem && !primaryInTitle && !primaryInSnippet) continue;
+            if (primary && !primaryInTitle && !primaryInSnippet) continue;
 
             if (primaryInTitle) score += 50;
-            else if (primaryInSnippet && actionInTitle) score += 35;
+            else if (primaryInSnippet && focusInTitle) score += 35;
             else if (primaryInSnippet) score += 15;
 
-            for (const sub of subjectStems.slice(1)) {
-                if (normTitle.includes(sub)) score += 30;
-                else if (normSnippet.includes(sub)) score += 10;
+            for (const sub of cleanSubjects.slice(1)) {
+                if (this._titleMatchesFuzzy(normTitle, sub)) score += 30;
+                else if (normSnippet.includes(this._stem(sub))) score += 10;
             }
 
-            const fullSub = subjectStems.join(' ');
-            if (fullSub && this._norm(item.title) === fullSub) score += 60;
+            if (primary && titleTokens.length === 1 && fuzzyWordMatch(titleTokens[0], primary)) {
+                score += 40;
+            }
 
-            if (actionInTitle) score += 25;
-            if (actionInSnippet) score += 12;
+            const fullSub = cleanSubjects.map(s => this._stem(s)).join(' ');
+            if (fullSub && normTitle === fullSub) score += 50;
 
-            const threshold = isRefined ? 25 : 40;
+            if (focusInTitle) score += 20;
+            if (focusInSnippet) score += 12;
+
+            const threshold = isRefined ? 20 : 35;
             if (score >= threshold) {
                 scored.push({ item, score });
             }
@@ -131,7 +164,7 @@ export class OnlineLearner {
     }
 
     async _fetchExtractByTitle(apiUrl, titleCandidate, signal) {
-        const clean = titleCandidate.trim();
+        const clean = (titleCandidate || '').trim();
         if (!clean) return null;
         const capTitle = clean.charAt(0).toUpperCase() + clean.slice(1);
         const encoded = encodeURIComponent(capTitle);
@@ -145,23 +178,23 @@ export class OnlineLearner {
         const page = (pages && firstKey && firstKey !== '-1') ? pages[firstKey] : null;
         if (!page || !page.extract || page.extract.trim().length < 25) return null;
 
-        // Descartar páginas de desambiguación detectadas en texto
-        if (DISAMBIGUATION_RE.test(page.extract.slice(0, 300))) return null;
+        if (DISAMBIGUATION_RE.test(page.extract.slice(0, 350))) return null;
 
         return {
             title: page.title,
-            extract: page.extract.slice(0, MAX_EXTRACT_CHARS),
+            extract: page.extract.slice(0, MAX_EVAL_CHARS),
             thumbnail: page.thumbnail || null
         };
     }
 
-    async _searchAndCollect(apiUrl, searchTerm, subjects, keywords, signal, candidateMap, isRefined = false) {
+    async _searchAndCollect(apiUrl, searchTerm, subjects, focusTerms, signal, candidateMap, isRefined = false, allowSuggestion = true) {
         const encoded = encodeURIComponent(searchTerm);
-        const searchUrl = `${apiUrl}?action=query&list=search&srsearch=${encoded}&format=json&origin=*&srlimit=6`;
+        const searchUrl = `${apiUrl}?action=query&list=search&srsearch=${encoded}&srinfo=suggestion&format=json&origin=*&srlimit=6`;
         const searchRes = await fetch(searchUrl, { signal });
         if (!searchRes.ok) return;
         const searchData = await searchRes.json();
-        const picked = this._pickBestCandidates(searchData.query?.search || [], subjects, keywords, 1, isRefined);
+        const picked = this._pickBestCandidates(searchData.query?.search || [], subjects, focusTerms, 1, isRefined);
+
         for (const item of picked) {
             if (!item || !item.title) continue;
             const tKey = this._norm(item.title);
@@ -170,6 +203,12 @@ export class OnlineLearner {
             if (page) {
                 candidateMap.set(this._norm(page.title), page);
             }
+        }
+
+        // Aprovechar el corrector ortográfico nativo de Wikipedia ("Quizás quisiste decir...")
+        const suggestion = searchData.query?.searchinfo?.suggestion;
+        if (allowSuggestion && suggestion && this._norm(suggestion) !== this._norm(searchTerm) && picked.length === 0) {
+            await this._searchAndCollect(apiUrl, suggestion, subjects, focusTerms, signal, candidateMap, true, false);
         }
     }
 
@@ -182,36 +221,53 @@ export class OnlineLearner {
         const pages = Object.values(data.query?.pages || {});
         for (const page of pages) {
             if (!page || !page.extract || page.extract.trim().length < 25) continue;
-            if (DISAMBIGUATION_RE.test(page.extract.slice(0, 300))) continue;
+            if (DISAMBIGUATION_RE.test(page.extract.slice(0, 350))) continue;
             const tKey = this._norm(page.title);
             if (!candidateMap.has(tKey)) {
                 candidateMap.set(tKey, {
                     title: page.title,
-                    extract: page.extract.slice(0, MAX_EXTRACT_CHARS),
+                    extract: page.extract.slice(0, MAX_EVAL_CHARS),
                     thumbnail: page.thumbnail || null
                 });
             }
         }
     }
 
-    async _querySource(apiUrl, sourceName, subjects, keywords, searchPhrase, fullQuery) {
+    _buildTitleCandidates(subjects) {
+        const candidates = [];
+        const add = (t) => {
+            if (t && !candidates.includes(t)) candidates.push(t);
+        };
+
+        if (subjects.length >= 2) {
+            const pairNorm = `${this._stem(subjects[0])} ${this._stem(subjects[1])}`;
+            if (TITLE_ACCENT_MAP[pairNorm]) add(TITLE_ACCENT_MAP[pairNorm]);
+            add(`${this._stem(subjects[0])} ${this._stem(subjects[1])}`);
+            add(`${subjects[0]} ${subjects[1]}`);
+        }
+
+        if (subjects.length >= 1) {
+            const s0 = this._norm(subjects[0]);
+            const stem0 = this._stem(s0);
+            if (TITLE_ACCENT_MAP[s0]) add(TITLE_ACCENT_MAP[s0]);
+            if (TITLE_ACCENT_MAP[stem0]) add(TITLE_ACCENT_MAP[stem0]);
+            add(stem0);
+            if (stem0 !== s0) add(s0);
+        }
+
+        return candidates;
+    }
+
+    async _querySource(apiUrl, sourceName, opts) {
+        const { subjects, keywords, focusTerms, intent, searchPhrase, fullQuery } = opts;
+        if (!subjects || subjects.length === 0) return null;
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 6500);
-        const queryOpts = { fullQuery, subjects, keywords };
+        const timeoutId = setTimeout(() => controller.abort(), 7500);
+        const queryOpts = { fullQuery, subjects, keywords, focusTerms, intent };
+
         try {
             const candidateMap = new Map();
-            const titleCandidates = [];
-
-            // Priorizar singular (_stem) ANTES que plural para evitar colisiones como "Flamencos" (gentilicio)
-            if (subjects.length >= 2) {
-                titleCandidates.push(`${this._stem(subjects[0])} ${this._stem(subjects[1])}`);
-                titleCandidates.push(`${subjects[0]} ${subjects[1]}`);
-            }
-            if (subjects.length >= 1) {
-                const stem0 = this._stem(subjects[0]);
-                titleCandidates.push(stem0);
-                if (stem0 !== this._norm(subjects[0])) titleCandidates.push(subjects[0]);
-            }
+            const titleCandidates = this._buildTitleCandidates(subjects);
 
             const tried = new Set();
             let directPage = null;
@@ -227,38 +283,47 @@ export class OnlineLearner {
                 }
             }
 
-            // Determinar si la pregunta tiene modificadores/acción o si el artículo directo NO parece biológico ante una pregunta de animal
-            const BIO_RE = /\b(?:animal|ave|p[aá]jaro|mam[ií]fero|especie|taxonom[ií]a|pez|peces|reptil|insecto|cet[aá]ceo|crust[aá]ceo|anfibio|vertebrado|plumaje|depredador)\b/i;
-            const isAnimalAttr = ANIMAL_ATTR_RE.test(fullQuery);
-            const directIsNonBio = directPage && isAnimalAttr && !BIO_RE.test(directPage.extract.slice(0, 400));
-
-            const hasModifiers = keywords.length > subjects.length || subjects.some(s => this._norm(s) !== this._norm(directPage?.title || ''));
-            const directBestSent = (directPage && this.personality && typeof this.personality.scoreBestSentence === 'function')
+            const isAnimalAttr = ANIMAL_ATTR_RE.test(opts.correctedQuery || fullQuery) || intent === 'diet' || intent === 'lifespan';
+            const directIsNonBio = directPage && isAnimalAttr && !BIO_RE.test(directPage.extract.slice(0, 600));
+            const directBestSent = (directPage && this.personality?.scoreBestSentence)
                 ? this.personality.scoreBestSentence(fullQuery, directPage.extract, queryOpts)
                 : 0;
 
-            if (!directPage || directIsNonBio || (hasModifiers && directBestSent < 5)) {
-                if (searchPhrase) {
-                    await this._searchAndCollect(apiUrl, searchPhrase, subjects, keywords, controller.signal, candidateMap);
+            const needsSearch = !directPage || directIsNonBio || (intent !== 'definition' && directBestSent < 5);
+
+            if (needsSearch) {
+                // Priorizar búsqueda por sujeto limpio cuando no hubo artículo directo
+                if (!directPage && subjects.length > 0) {
+                    await this._searchAndCollect(apiUrl, subjects.join(' '), subjects, focusTerms, controller.signal, candidateMap);
                 }
 
-                // Evaluar si ya hay algún candidato biológico con buena respuesta a la acción
-                let bestSoFar = 0;
+                // Evaluar si ya apareció un buen candidato biológico
+                let bestSoFar = directIsNonBio ? 0 : directBestSent;
                 for (const p of candidateMap.values()) {
-                    if (isAnimalAttr && !BIO_RE.test(p.extract.slice(0, 400))) continue;
+                    if (isAnimalAttr && !BIO_RE.test(p.extract.slice(0, 600))) continue;
                     const bs = this.personality?.scoreBestSentence?.(fullQuery, p.extract, queryOpts) || 0;
                     if (bs > bestSoFar) bestSoFar = bs;
                 }
 
-                // Si sigue flojo o el directo no era biológico (ej. "Flamenco" musical), refinar con 1 sola petición generator=search
-                if ((directIsNonBio || bestSoFar < 5) && subjects.length >= 1 && isAnimalAttr) {
+                if ((bestSoFar < 5 || directIsNonBio) && searchPhrase && this._norm(searchPhrase) !== this._norm(subjects.join(' '))) {
+                    await this._searchAndCollect(apiUrl, searchPhrase, subjects, focusTerms, controller.signal, candidateMap);
+                }
+
+                bestSoFar = 0;
+                for (const p of candidateMap.values()) {
+                    if (isAnimalAttr && !BIO_RE.test(p.extract.slice(0, 600))) continue;
+                    const bs = this.personality?.scoreBestSentence?.(fullQuery, p.extract, queryOpts) || 0;
+                    if (bs > bestSoFar) bestSoFar = bs;
+                }
+
+                // Refinamiento final en 1 sola petición generator=search con término de intención
+                if ((directIsNonBio || bestSoFar < 5) && subjects.length >= 1) {
                     const stem0 = this._stem(subjects[0]);
-                    const actionWords = keywords
-                        .filter(k => this._stem(k) !== stem0)
-                        .map(k => this._stem(k))
-                        .join(' ');
-                    const hintTerm = /rosa|pluma|ala|pico|vuel/.test(this._norm(fullQuery)) ? 'ave' : 'animal';
-                    const refined = `${stem0} ${hintTerm} ${actionWords}`.trim();
+                    const extra = INTENT_REFINEMENT_TERMS[intent] || focusTerms.join(' ');
+                    const hintTerm = (isAnimalAttr && /rosa|pluma|ala|pico|vuel/.test(this._norm(fullQuery)))
+                        ? 'ave'
+                        : (isAnimalAttr ? 'animal' : '');
+                    const refined = `${stem0} ${hintTerm} ${extra}`.replace(/\s+/g, ' ').trim();
                     await this._fetchTopByGeneratorSearch(apiUrl, refined, controller.signal, candidateMap);
                 }
             }
@@ -266,21 +331,26 @@ export class OnlineLearner {
             clearTimeout(timeoutId);
             if (candidateMap.size === 0) return null;
 
-            // Seleccionar el mejor candidato real usando scoreRelevance (y seguro por título)
             let chosen = null;
-            let bestScore = -1;
-            const NON_BIO_TITLE_RE = /revoluci[oó]n|protesta|elecciones|pel[ií]cula|canci[oó]n|[aá]lbum|discograf[ií]a/i;
+            let bestScore = -999;
             const hasAnyBio = isAnimalAttr && Array.from(candidateMap.values()).some(p =>
-                BIO_RE.test(p.extract.slice(0, 400)) && !NON_BIO_TITLE_RE.test(p.title || '')
+                BIO_RE.test(p.extract.slice(0, 600)) && !NON_BIO_TITLE_RE.test(p.title || '') && !LIST_TITLE_RE.test(this._norm(p.title || ''))
             );
+
             for (const page of candidateMap.values()) {
                 if (this.personality && !this.personality.isContentSafe(page.title)) continue;
                 if (isAnimalAttr && NON_BIO_TITLE_RE.test(page.title || '')) continue;
-                // Si hay candidatos biológicos ante una pregunta de atributo animal, descartar los no biológicos (ej. "Flamenco" baile)
-                if (hasAnyBio && !BIO_RE.test(page.extract.slice(0, 400))) continue;
-                const sc = (this.personality && typeof this.personality.scoreRelevance === 'function')
+                if (hasAnyBio && !BIO_RE.test(page.extract.slice(0, 600))) continue;
+                const topicOk = !this.personality?._topicMatchesSubject
+                    || this.personality._topicMatchesSubject(page.title, subjects, page.extract, queryOpts);
+                const isFiction = NON_ENCYCLOPEDIC_INTRO_RE.test(page.extract.slice(0, 350));
+                let sc = this.personality?.scoreRelevance
                     ? this.personality.scoreRelevance(fullQuery, page.title, page.extract, queryOpts)
                     : 1;
+                if (!topicOk) sc -= 30;
+                if (isFiction && !/\b(?:pelicula|libro|serie|comic|videojuego|cancion|anime|manga)\b/.test(opts.correctedQuery || fullQuery)) {
+                    sc -= 25;
+                }
                 if (sc > bestScore) {
                     bestScore = sc;
                     chosen = page;
@@ -288,6 +358,9 @@ export class OnlineLearner {
             }
 
             if (!chosen) return null;
+            if (this.personality?._topicMatchesSubject && !this.personality._topicMatchesSubject(chosen.title, subjects, chosen.extract, queryOpts)) {
+                return null;
+            }
 
             return {
                 title: chosen.title,
@@ -302,22 +375,32 @@ export class OnlineLearner {
         }
     }
 
+    _prepareOpts(cleanQuery, opts = {}) {
+        const fullQuery = opts.fullQuery || cleanQuery;
+        const analysis = (!opts.intent || !opts.subjects || opts.subjects.length === 0)
+            ? analyzeQuestion(fullQuery)
+            : null;
+        const subjects = (opts.subjects && opts.subjects.length > 0) ? opts.subjects : (analysis?.subjects || cleanQuery.split(/\s+/).filter(Boolean));
+        const keywords = (opts.keywords && opts.keywords.length > 0) ? opts.keywords : (analysis?.keywords || subjects);
+        const focusTerms = (opts.focusTerms && opts.focusTerms.length > 0) ? opts.focusTerms : (analysis?.focusTerms || []);
+        const intent = opts.intent || analysis?.intent || 'definition';
+        const correctedQuery = opts.correctedQuery || analysis?.correctedQuery || this._norm(fullQuery);
+        return { fullQuery, correctedQuery, subjects, keywords, focusTerms, intent, searchPhrase: cleanQuery };
+    }
+
     async fetchFromVikidia(cleanQuery, opts = {}) {
-        const subjects = (opts.subjects && opts.subjects.length > 0) ? opts.subjects : cleanQuery.split(/\s+/).filter(Boolean);
-        const keywords = (opts.keywords && opts.keywords.length > 0) ? opts.keywords : cleanQuery.split(/\s+/).filter(Boolean);
-        return this._querySource(this.vikidiaApiUrl, 'vikidia_online', subjects, keywords, cleanQuery, opts.fullQuery || cleanQuery);
+        return this._querySource(this.vikidiaApiUrl, 'vikidia_online', this._prepareOpts(cleanQuery, opts));
     }
 
     async fetchFromWikipedia(cleanQuery, opts = {}) {
-        const subjects = (opts.subjects && opts.subjects.length > 0) ? opts.subjects : cleanQuery.split(/\s+/).filter(Boolean);
-        const keywords = (opts.keywords && opts.keywords.length > 0) ? opts.keywords : cleanQuery.split(/\s+/).filter(Boolean);
-        return this._querySource(this.wikipediaSearchApiUrl, 'wikipedia_online', subjects, keywords, cleanQuery, opts.fullQuery || cleanQuery);
+        return this._querySource(this.wikipediaSearchApiUrl, 'wikipedia_online', this._prepareOpts(cleanQuery, opts));
     }
 
     async learnConcept(query, opts = {}) {
         if (!query || !query.trim()) return null;
         const cleanQuery = query.trim();
-        const key = this._norm(cleanQuery);
+        const prep = this._prepareOpts(cleanQuery, opts);
+        const key = this._norm(prep.correctedQuery || cleanQuery);
 
         if (this.cache.has(key)) {
             return this.cache.get(key);
@@ -327,14 +410,14 @@ export class OnlineLearner {
             return null;
         }
 
-        const fullQuery = opts.fullQuery || cleanQuery;
-        const subjects = (opts.subjects && opts.subjects.length > 0)
-            ? opts.subjects
-            : cleanQuery.split(/\s+/).filter(w => w.length > 1);
-        const keywords = (opts.keywords && opts.keywords.length > 0)
-            ? opts.keywords
-            : cleanQuery.split(/\s+/).filter(w => w.length > 1);
-        const queryOpts = { fullQuery, subjects, keywords };
+        const queryOpts = {
+            fullQuery: prep.fullQuery,
+            correctedQuery: prep.correctedQuery,
+            subjects: prep.subjects,
+            keywords: prep.keywords,
+            focusTerms: prep.focusTerms,
+            intent: prep.intent
+        };
 
         try {
             const [vikidiaRes, wikiRes] = await Promise.all([
@@ -349,12 +432,22 @@ export class OnlineLearner {
 
             let chosen = vSafe ? vikidiaRes : wikiRes;
             if (vSafe && wSafe && this.personality) {
-                const vBest = this.personality.scoreBestSentence(fullQuery, vikidiaRes.snippet, queryOpts);
-                const wBest = this.personality.scoreBestSentence(fullQuery, wikiRes.snippet, queryOpts);
-                const vScore = this.personality.scoreRelevance(fullQuery, vikidiaRes.title, vikidiaRes.snippet, queryOpts);
-                const wScore = this.personality.scoreRelevance(fullQuery, wikiRes.title, wikiRes.snippet, queryOpts);
+                const vBest = this.personality.scoreBestSentence(prep.fullQuery, vikidiaRes.snippet, queryOpts);
+                const wBest = this.personality.scoreBestSentence(prep.fullQuery, wikiRes.snippet, queryOpts);
+                const vScore = this.personality.scoreRelevance(prep.fullQuery, vikidiaRes.title, vikidiaRes.snippet, queryOpts);
+                const wScore = this.personality.scoreRelevance(prep.fullQuery, wikiRes.title, wikiRes.snippet, queryOpts);
+                const vFiction = NON_ENCYCLOPEDIC_INTRO_RE.test(vikidiaRes.snippet.slice(0, 350));
+                const wFiction = NON_ENCYCLOPEDIC_INTRO_RE.test(wikiRes.snippet.slice(0, 350));
 
-                if (vBest < 5 && wBest >= 5) {
+                if (vFiction && !wFiction) {
+                    chosen = wikiRes;
+                } else if (wFiction && !vFiction) {
+                    chosen = vikidiaRes;
+                } else if (wBest >= 6 && vBest < 5) {
+                    chosen = wikiRes;
+                } else if (vBest >= 6 && wBest < 5) {
+                    chosen = vikidiaRes;
+                } else if (wBest >= vBest + 3) {
                     chosen = wikiRes;
                 } else if (vScore >= wScore - 1 && vScore >= 8) {
                     chosen = vikidiaRes;
@@ -370,8 +463,12 @@ export class OnlineLearner {
                 }
             }
 
+            const compactSnippet = (this.personality && typeof this.personality.compactSectionsForCache === 'function')
+                ? this.personality.compactSectionsForCache(chosen.snippet, prep.fullQuery, queryOpts, MAX_CACHE_CHARS)
+                : chosen.snippet.slice(0, MAX_CACHE_CHARS);
+
             const memoryItem = {
-                v: 4,
+                v: 6,
                 key: key,
                 title: chosen.title,
                 snippet: chosen.snippet,
@@ -380,19 +477,24 @@ export class OnlineLearner {
                 learnedAt: new Date().toISOString()
             };
 
+            const persistedItem = {
+                ...memoryItem,
+                snippet: compactSnippet
+            };
+
             this.cache.set(key, memoryItem);
 
             if (typeof window !== 'undefined' && window.gloopAPI && window.gloopAPI.saveLearnedConcept) {
-                window.gloopAPI.saveLearnedConcept(memoryItem);
+                window.gloopAPI.saveLearnedConcept(persistedItem);
             }
 
             if (typeof localStorage !== 'undefined') {
                 try {
                     const raw = localStorage.getItem(CACHE_STORAGE_KEY) || '{}';
                     const data = JSON.parse(raw);
-                    data[key] = memoryItem;
+                    data[key] = persistedItem;
                     localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(data));
-                } catch (e) {}
+                } catch (e) { }
             }
 
             return memoryItem;

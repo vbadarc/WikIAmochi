@@ -2,6 +2,8 @@
  * kidKnowledgeBase.js - Base de conocimiento pedagógica curada con imágenes locales ligeras (.webp)
  */
 
+import { normalizeChildQuery } from './textNormalizer.js';
+
 export const KID_CURATED_ANSWERS = [
     {
         patterns: [
@@ -402,14 +404,65 @@ export const KID_CURATED_ANSWERS = [
         imagePath: "./src/assets/img/Celestia_sun.webp",
         imageCaption: "El Sol es la estrella más cercana a nosotros",
         mood: "happy"
+    },
+    {
+        patterns: [
+            /por qu[eé] el mar es salado/i,
+            /agua del mar salada/i,
+            /mar.*salado/i,
+            /sal.*mar/i
+        ],
+        title: "¿Por qué el mar es salado?",
+        answer: "¡Porque los ríos llevan poquitas sales minerales desde las rocas y la tierra hasta el océano durante millones de años! Cuando el Sol evapora el agua del mar para formar nubes, la sal se queda abajo porque no se evapora. ¡Por eso los mares son salados!",
+        imagePath: null,
+        imageCaption: null,
+        mood: "amazed"
+    },
+    {
+        patterns: [
+            /por qu[eé] tenemos hipo/i,
+            /qu[eé] es el hipo/i,
+            /por qu[eé] da hipo/i
+        ],
+        title: "¿Por qué tenemos hipo?",
+        answer: "¡El hipo ocurre cuando el diafragma —un músculo que tenemos debajo de los pulmones para respirar— da un pequeño saltito de sorpresa! A veces pasa si comemos o bebemos muy rápido o si tragamos aire. Ese saltito hace que el aire entre de golpe y cierre las cuerdas vocales haciendo el divertido sonido «¡hip!».",
+        imagePath: null,
+        imageCaption: null,
+        mood: "curious"
+    },
+    {
+        patterns: [
+            /c[oó]mo vuelan los aviones/i,
+            /por qu[eé] vuelan los aviones/i,
+            /c[oó]mo vuela un avi[oó]n/i
+        ],
+        title: "¿Cómo vuelan los aviones?",
+        answer: "¡Gracias a la forma especial de sus alas y a la fuerza de sus motores! Los motores empujan al avión muy rápido hacia delante y el aire pasa por sus alas curvas generando una fuerza hacia arriba llamada sustentación. ¡Cuando esa fuerza es mayor que el peso del avión, despega y vuela por las nubes!",
+        imagePath: null,
+        imageCaption: null,
+        mood: "amazed"
+    },
+    {
+        patterns: [
+            /cu[aá]ntos huesos tiene el cuerpo humano/i,
+            /cu[aá]ntos huesos tenemos/i,
+            /huesos.*cuerpo humano/i
+        ],
+        title: "¿Cuántos huesos tiene el cuerpo humano?",
+        answer: "¡Una persona adulta tiene 206 huesos que forman su esqueleto! Lo más curioso es que cuando nacemos somos aún más «huesudos»: ¡los bebés tienen unos 300 huesos pequeñitos que, al crecer, se van uniendo poco a poco hasta quedarse en 206!",
+        imagePath: null,
+        imageCaption: null,
+        mood: "amazed"
     }
 ];
 
 export function findCuratedAnswer(query) {
-    const clean = query.trim();
+    if (!query) return null;
+    const raw = query.trim();
+    const corrected = normalizeChildQuery(raw);
     for (const item of KID_CURATED_ANSWERS) {
         for (const pattern of item.patterns) {
-            if (pattern.test(clean)) {
+            if (pattern.test(raw) || (corrected && pattern.test(corrected))) {
                 return item;
             }
         }

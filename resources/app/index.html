@@ -1183,6 +1183,7 @@
         import { GloopAvatar } from './src/components/GloopAvatar.js';
         import { GloopPersonality } from './src/brain/aiPersonality.js';
         import { OnlineLearner } from './src/brain/onlineLearner.js';
+        import { analyzeQuestion, resolveFollowUpQuery, fuzzyWordMatch, stemSpanish } from './src/brain/textNormalizer.js';
         import { NaturalVoiceService } from './src/services/naturalVoiceService.js';
         import { ProfileManager } from './src/core/profile/profileManager.js';
 
@@ -1268,6 +1269,36 @@
             localStorage.removeItem('gloop_learned_knowledge');
             localStorage.removeItem('gloop_learned_knowledge_v3');
             localStorage.setItem('wikia_cache_reset_v4', '1');
+        }
+
+        // Migración única v5: limpiar caché v4 tras la mejora del motor semántico por secciones
+        if (!localStorage.getItem('wikia_cache_reset_v5')) {
+            localStorage.removeItem('gloop_learned_knowledge');
+            localStorage.removeItem('gloop_learned_knowledge_v3');
+            localStorage.removeItem('gloop_learned_knowledge_v4');
+            localStorage.setItem('wikia_cache_reset_v5', '1');
+        }
+
+        // Migración única v6: limpiar cachés v4/v5 tras añadir memoria conversacional y nuevas intenciones
+        if (!localStorage.getItem('wikia_cache_reset_v6')) {
+            localStorage.removeItem('gloop_learned_knowledge_v4');
+            localStorage.removeItem('gloop_learned_knowledge_v5');
+            localStorage.setItem('wikia_cache_reset_v6', '1');
+        }
+
+        let lastConversationContext = null;
+
+        function rememberTopic(subjectCandidate, title = '') {
+            const skipTitles = /^(?:¡?hola|¿c[oó]mo est[aá]s|¡de nada|¡hasta luego|soy gloop|todas las banderas)/i;
+            if (title && skipTitles.test(title.trim())) return;
+            let clean = (title || '').trim()
+                .replace(/^(?:La|El|Los|Las)\s+(?:Bandera|Edad|Luz|Gran Aventura|Vida)\s+(?:de|del|de los|de las)\s+(?:Planeta\s+)?/i, '')
+                .replace(/^¿(?:Por qu[eé]|Qu[eé]|C[oó]mo|Cu[aá]nt[oa]s?|De qu[eé])\s+/i, '')
+                .replace(/[?¿!¡]+$/g, '')
+                .trim();
+            const picked = (subjectCandidate && subjectCandidate.trim().length >= 2) ? subjectCandidate.trim() : clean;
+            if (!picked || picked.length < 2) return;
+            lastConversationContext = { subject: picked, title: title || picked, updatedAt: Date.now() };
         }
 
         // Control del Modo Online (por defecto) / Offline bajo demanda y PIN Opcional
@@ -1749,76 +1780,48 @@
             speechTextEl.textContent = `¡Gloop! Pensando con mucho cariño en tu pregunta...`;
             avatar.physics.poke(0, 0.25);
 
-            // 2. Revisar si es una duda infantil curada
-            const directResponse = personality.craftResponse(query, query, "");
+            // 2. Resolver preguntas de seguimiento encadenadas (ej. "y habitantes", "y su capital", "y qué comen")
+            const followUp = resolveFollowUpQuery(query, lastConversationContext);
+            if (followUp.needsClarification) {
+                await showIllustration(null);
+                if (currentQueryId !== activeQueryId) return;
+                speak(followUp.clarificationText, 'curated');
+                return;
+            }
+            const effectiveQuery = followUp.effectiveQuery || query;
+            if (followUp.isFollowUp && followUp.inheritedSubject && userQuestionText) {
+                userQuestionText.textContent = `« ${query} » (${followUp.inheritedSubject})`;
+            }
+
+            // 2b. Revisar si es una duda infantil curada
+            const directResponse = personality.craftResponse(effectiveQuery, effectiveQuery, "");
             if (directResponse && directResponse.source === 'curated') {
                 if (currentQueryId !== activeQueryId) return;
+                const curatedAnalysis = analyzeQuestion(effectiveQuery);
+                const curatedSubj = followUp.inheritedSubject || (curatedAnalysis.subjects.join(' ') || '');
+                rememberTopic(curatedSubj, directResponse.topic);
                 speak(directResponse.speechText, 'curated');
                 showIllustration(directResponse.imagePath || directResponse.imageUrl, directResponse.imageCaption);
                 return;
             }
 
-            // 3. Normalizar términos y extraer el concepto clave
-            let cleanKey = query.toLowerCase()
-                .replace(/[?¿!¡,.;:()_"'«»]/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
-
-            // Quitar fórmulas interrogativas, de deseo y de cortesía típicas de niños
-            cleanKey = cleanKey
-                .replace(/^(?:quiero|me gustaría|podrías|puedes|por favor|deseo)\s+(?:ver|saber|conocer|escuchar|buscar|mostrar|enseñar|aprender)\s+/i, '')
-                .replace(/^(?:cu[aá]l|cu[aá]les)\s+(?:es|era|son|eran|fue|fueron)\s+(?:el|la|los|las|un|una|de|del)?\s*/i, '')
-                .replace(/^(?:qu[eé]|qui[eé]n|qui[eé]nes|c[oó]mo|d[oó]nde|por\s+qu[eé]|cu[aá]nto|cu[aá]ntos|cu[aá]nta|cu[aá]ntas)\s+(?:es|era|son|eran|fue|fueron|significa|quiere\s+decir)\s+(?:el|la|los|las|un|una|de|del)?\s*/i, '')
-                .replace(/^(?:dime|cu[eé]ntame|expl[ií]came|h[aá]blame|mu[eé]strame|ens[eé]ñame)\s+(?:sobre|de|del|acerca\s+de)?\s*/i, '')
-                .replace(/^(?:todos?\s+los?|todas?\s+las?|cada\s+uno\s+de\s+los?)\s*/i, '')
-                .replace(/^(?:el|la|los|las|un|una|unos|unas|de|del)\s+/i, '')
-                .trim();
-
-            const stopWords = new Set([
-                'cuantos', 'cuántos', 'cuanto', 'cuánto', 'cuanta', 'cuánta', 'cuantas', 'cuántas',
-                'la', 'el', 'los', 'las', 'lo', 'su', 'sus', 'mi', 'mis', 'tu', 'tus',
-                'de', 'del', 'al', 'un', 'una', 'unos', 'unas', 'en', 'y', 'o', 'a', 'se',
-                'que', 'qué', 'es', 'era', 'son', 'eran', 'fue', 'fueron', 'ser', 'estar',
-                'estan', 'están', 'esta', 'está', 'este', 'eso', 'ese', 'esa', 'estos', 'estas',
-                'por', 'porque', 'porqué', 'como', 'cómo', 'donde', 'dónde', 'cuando', 'cuándo',
-                'cual', 'cuál', 'cuales', 'cuáles', 'quien', 'quién', 'quienes', 'quiénes',
-                'para', 'con', 'sin', 'mas', 'más', 'pero', 'muy', 'poco', 'mucho', 'mucha',
-                'muchos', 'muchas', 'algo', 'nada', 'todo', 'todas', 'todos', 'no', 'si', 'sí',
-                'fuera', 'dentro', 'hacia', 'sobre', 'entre', 'hasta', 'desde', 'hay', 'existen', 'existe',
-                'tiene', 'tienen', 'tener', 'puede', 'pueden', 'puedo', 'poder',
-                'hace', 'hacen', 'hacer', 'llama', 'llaman', 'sirve', 'sirven', 'funciona', 'funcionan',
-                'gloop', 'hola', 'oye', 'dime', 'sabes', 'cuentame', 'cuéntame', 'explicame', 'explícame',
-                'hablame', 'háblame', 'acerca', 'significa', 'quiero', 'ver',
-                'mostrar', 'muestra', 'muestrame', 'muéstrame', 'enseñar', 'enseña', 'enseñame', 'enséñame'
-            ]);
-
-            const modifierWords = new Set([
-                'color', 'colores', 'grande', 'grandes', 'mayor', 'pequeno', 'pequeño', 'pequena', 'pequeña',
-                'alto', 'alta', 'altos', 'largo', 'larga', 'largos', 'rapido', 'rápido', 'lento',
-                'mundo', 'huele', 'huelen', 'sabe', 'saben', 'pesa', 'pesan', 'mide', 'miden',
-                'vive', 'viven', 'come', 'comen', 'duerme', 'duermen', 'dormir',
-                'respirar', 'respira', 'respiran', 'flotar', 'flota', 'flotan',
-                'volar', 'vuela', 'vuelan', 'ronronear', 'ronronea', 'ronronean',
-                'brillar', 'brilla', 'brillan', 'extinguieron', 'murieron',
-                'anos', 'años', 'edad', 'tiempo', 'tipo', 'tipos', 'forma',
-                'rosa', 'rosas', 'rosado', 'azul', 'azules', 'verde', 'verdes', 'rojo', 'rojos',
-                'amarillo', 'amarilla', 'blanco', 'blanca', 'negro', 'negra', 'gris', 'grises', 'naranja', 'morado'
-            ]);
-
-            const questionKeywords = cleanKey
-                .split(/\s+/)
-                .filter(w => !stopWords.has(w) && w.length > 1);
-            const subjectKeywords = questionKeywords.filter(w => !modifierWords.has(w));
+            // 3. Normalización infantil, corrección ortográfica y análisis de intención
+            const analysis = analyzeQuestion(effectiveQuery);
+            const questionKeywords = analysis.keywords;
+            const subjectKeywords = analysis.subjects;
             const searchWords = subjectKeywords.length > 0 ? subjectKeywords : questionKeywords;
-            const searchQuery = questionKeywords.length > 0 ? questionKeywords.join(' ') : cleanKey || query;
-            const subjectQuery = subjectKeywords.length > 0 ? subjectKeywords.join(' ') : searchQuery;
+            const searchQuery = analysis.searchQuery || effectiveQuery;
+            const subjectQuery = analysis.subjectQuery || searchQuery;
             const queryOpts = {
-                fullQuery: query,
+                fullQuery: effectiveQuery,
+                correctedQuery: analysis.correctedQuery,
+                intent: analysis.intent,
                 keywords: questionKeywords,
-                subjects: subjectKeywords.length > 0 ? subjectKeywords : questionKeywords
+                subjects: subjectKeywords,
+                focusTerms: analysis.focusTerms
             };
 
-            // Función de validación de relevancia temática para evitar falsos positivos de Xapian en el ZIM
+            // Función de validación de relevancia temática tolerante a ortografía para el ZIM local
             function findBestZimMatch(results, words, cleanQ) {
                 if (!Array.isArray(results) || results.length === 0) return null;
                 const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -1842,8 +1845,8 @@
 
                     let hasPrimary = false;
                     for (const w of normWords) {
-                        const wStem = w.endsWith('es') && w.length > 4 ? w.slice(0, -2) : (w.endsWith('s') && w.length > 3 ? w.slice(0, -1) : w);
-                        if (titleTokens.some(tt => tt === w || tt === wStem || (wStem.length >= 4 && (tt.startsWith(wStem) || wStem.startsWith(tt))))) {
+                        const wStem = stemSpanish(w);
+                        if (titleTokens.some(tt => tt === w || tt === wStem || fuzzyWordMatch(tt, w) || (wStem.length >= 4 && (tt.startsWith(wStem) || wStem.startsWith(tt))))) {
                             score += (w === primary ? 45 : 20);
                             if (w === primary) hasPrimary = true;
                         }
@@ -1860,15 +1863,16 @@
             }
 
             try {
-                // 4. Revisar si ya lo había aprendido y memorizado en disco previamente (por pregunta completa normalizada)
-                const memorized = learner.getCached(searchQuery) || (questionKeywords.length === 1 ? learner.getCached(cleanKey) : null);
+                // 4. Revisar si ya lo había aprendido y memorizado en disco previamente (por consulta normalizada)
+                const memorized = learner.getCached(analysis.correctedQuery) || learner.getCached(searchQuery);
                 if (memorized) {
-                    const response = personality.craftResponse(query, memorized.title, memorized.snippet, memorized.imageUrl, queryOpts);
+                    const response = personality.craftResponse(effectiveQuery, memorized.title, memorized.snippet, memorized.imageUrl, queryOpts);
                     if (currentQueryId !== activeQueryId) return;
                     if (response.source === 'fallback') {
                         await showIllustration(null);
                         speak(response.speechText, 'curated');
                     } else {
+                        rememberTopic(followUp.inheritedSubject || subjectQuery, memorized.title);
                         speak(response.speechText, 'vikidia');
                         showIllustration(memorized.imageUrl, `Ilustración memorizada: ${memorized.title}`);
                     }
@@ -1892,11 +1896,12 @@
                         if (currentQueryId !== activeQueryId) return true;
 
                         if (bestMatch) {
-                            const response = personality.craftResponse(query, bestMatch.title, bestMatch.snippet, bestMatch.imagePath, queryOpts);
+                            const response = personality.craftResponse(effectiveQuery, bestMatch.title, bestMatch.snippet, bestMatch.imagePath, queryOpts);
                             if (currentQueryId !== activeQueryId) return true;
                             if (response.source === 'fallback') {
                                 return false;
                             }
+                            rememberTopic(followUp.inheritedSubject || subjectQuery, bestMatch.title);
                             speak(response.speechText, 'vikidia');
                             showIllustration(bestMatch.imagePath, `Ilustración: ${bestMatch.title}`);
                             return true;
@@ -1927,13 +1932,14 @@
                     if (currentQueryId !== activeQueryId) return;
 
                     if (learned) {
-                        const response = personality.craftResponse(query, learned.title, learned.snippet, learned.imageUrl, queryOpts);
+                        const response = personality.craftResponse(effectiveQuery, learned.title, learned.snippet, learned.imageUrl, queryOpts);
                         if (currentQueryId !== activeQueryId) return;
                         if (response.source === 'fallback') {
                             await showIllustration(null);
                             speak(response.speechText, 'curated');
                             return;
                         }
+                        rememberTopic(followUp.inheritedSubject || subjectQuery, learned.title);
                         speak(response.speechText, 'vikidia');
                         showIllustration(learned.imageUrl, `Ilustración: ${learned.title}`);
                         return;
@@ -2705,6 +2711,7 @@
             if (!confirmed) return;
 
             localStorage.clear();
+            lastConversationContext = null;
             if (window.Capacitor?.Plugins?.Preferences) {
                 try {
                     await window.Capacitor.Plugins.Preferences.clear();
