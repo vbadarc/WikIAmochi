@@ -1263,6 +1263,13 @@
             }
         }
 
+        // Migración única v4: limpiar cachés antiguas para descartar respuestas erróneas previas
+        if (!localStorage.getItem('wikia_cache_reset_v4')) {
+            localStorage.removeItem('gloop_learned_knowledge');
+            localStorage.removeItem('gloop_learned_knowledge_v3');
+            localStorage.setItem('wikia_cache_reset_v4', '1');
+        }
+
         // Control del Modo Online (por defecto) / Offline bajo demanda y PIN Opcional
         let isOfflineOnly = localStorage.getItem('gloop_offline_only') === 'true';
         let pinEnabled = localStorage.getItem('gloop_pin_enabled') === 'true';
@@ -1657,32 +1664,59 @@
             const box = document.getElementById('wikiIllustrationBox');
             const img = document.getElementById('wikiIllustrationImg');
             const cap = document.getElementById('wikiIllustrationCaption');
+            if (!box || !img || !cap) return;
+
             if (!imgSource) {
-                if (box) box.style.display = 'none';
-                if (img) img.src = '';
+                box.style.display = 'none';
+                img.onload = null;
+                img.onerror = null;
+                img.removeAttribute('src');
                 updateScrollFadeIndicator();
                 return;
             }
 
+            // Ocultar mientras se resuelve o descarga para evitar icono de imagen rota
+            box.style.display = 'none';
             let finalSrc = imgSource;
-            // Si es una ruta que necesita extraerse del ZIM (ej: _assets_/...)
+
+            // Si es una ruta interna del ZIM (_assets_/...) resolverla primero
             if (typeof imgSource === 'string' && (imgSource.startsWith('_assets_') || imgSource.includes('/api/image?path='))) {
                 let cleanPath = imgSource.replace('/api/image?path=', '').replace(/^\//, '');
                 cleanPath = decodeURIComponent(cleanPath);
+                let resolved = null;
                 if (window.gloopAPI && window.gloopAPI.getImageData) {
                     try {
-                        const b64 = await window.gloopAPI.getImageData(cleanPath);
-                        if (b64) finalSrc = b64;
+                        resolved = await window.gloopAPI.getImageData(cleanPath);
                     } catch (err) {
                         console.warn('Error extrayendo imagen:', err);
                     }
                 }
+                if (!resolved || typeof resolved !== 'string' || !resolved.startsWith('data:')) {
+                    img.onload = null;
+                    img.onerror = null;
+                    img.removeAttribute('src');
+                    box.style.display = 'none';
+                    updateScrollFadeIndicator();
+                    return;
+                }
+                finalSrc = resolved;
             }
 
+            img.onload = () => {
+                if (img.naturalWidth > 0) {
+                    cap.textContent = caption || 'Ilustración de la Enciclopedia WikIAmochi';
+                    box.style.display = 'block';
+                } else {
+                    box.style.display = 'none';
+                }
+                updateScrollFadeIndicator();
+            };
+            img.onerror = () => {
+                box.style.display = 'none';
+                img.removeAttribute('src');
+                updateScrollFadeIndicator();
+            };
             img.src = finalSrc;
-            cap.textContent = caption || 'Ilustración oficial de la Enciclopedia WikIAmochi';
-            box.style.display = 'block';
-            updateScrollFadeIndicator();
         }
 
         // Búsqueda Inteligente Híbrida (Local + Online con Filtro Infantil y Memoria Permanente)
@@ -1742,78 +1776,102 @@
 
             const stopWords = new Set([
                 'cuantos', 'cuántos', 'cuanto', 'cuánto', 'cuanta', 'cuánta', 'cuantas', 'cuántas',
-                'anos', 'años', 'tiene', 'tienen', 'la', 'el', 'los', 'las', 'lo', 'su', 'sus',
-                'de', 'del', 'al', 'un', 'una', 'unos', 'unas', 'en', 'que', 'qué', 'es', 'era', 'son', 'eran',
-                'fue', 'fueron', 'por', 'como', 'cómo', 'donde', 'dónde', 'cuando', 'cuándo',
-                'gloop', 'hola', 'oye', 'dime', 'sabes', 'cuentame', 'cuéntame', 'explicame', 'explícame',
-                'hablame', 'háblame', 'sobre', 'acerca', 'significa', 'quiero', 'ver', 'todas', 'todos',
+                'la', 'el', 'los', 'las', 'lo', 'su', 'sus', 'mi', 'mis', 'tu', 'tus',
+                'de', 'del', 'al', 'un', 'una', 'unos', 'unas', 'en', 'y', 'o', 'a', 'se',
+                'que', 'qué', 'es', 'era', 'son', 'eran', 'fue', 'fueron', 'ser', 'estar',
+                'estan', 'están', 'esta', 'está', 'este', 'eso', 'ese', 'esa', 'estos', 'estas',
+                'por', 'porque', 'porqué', 'como', 'cómo', 'donde', 'dónde', 'cuando', 'cuándo',
                 'cual', 'cuál', 'cuales', 'cuáles', 'quien', 'quién', 'quienes', 'quiénes',
-                'mostrar', 'muestra', 'muestrame', 'muéstrame', 'enseñar', 'enseña', 'enseñame', 'enséñame',
-                'para', 'con', 'sin', 'mas', 'más', 'pero', 'muy',
-                'color', 'colores', 'grande', 'grandes', 'mayor', 'pequeno', 'pequeño', 'pequena', 'pequeña',
-                'alto', 'alta', 'altos', 'largo', 'larga', 'largos', 'hay', 'existen', 'existe',
-                'mundo', 'huele', 'huelen', 'sabe', 'saben', 'pesa', 'pesan', 'mide', 'miden',
-                'vive', 'viven', 'come', 'comen', 'sirve', 'sirven', 'llama', 'llaman',
-                'hace', 'hacen', 'puede', 'pueden', 'estan', 'están', 'esta', 'está', 'tipo', 'tipos', 'forma'
+                'para', 'con', 'sin', 'mas', 'más', 'pero', 'muy', 'poco', 'mucho', 'mucha',
+                'muchos', 'muchas', 'algo', 'nada', 'todo', 'todas', 'todos', 'no', 'si', 'sí',
+                'fuera', 'dentro', 'hacia', 'sobre', 'entre', 'hasta', 'desde', 'hay', 'existen', 'existe',
+                'tiene', 'tienen', 'tener', 'puede', 'pueden', 'puedo', 'poder',
+                'hace', 'hacen', 'hacer', 'llama', 'llaman', 'sirve', 'sirven', 'funciona', 'funcionan',
+                'gloop', 'hola', 'oye', 'dime', 'sabes', 'cuentame', 'cuéntame', 'explicame', 'explícame',
+                'hablame', 'háblame', 'acerca', 'significa', 'quiero', 'ver',
+                'mostrar', 'muestra', 'muestrame', 'muéstrame', 'enseñar', 'enseña', 'enseñame', 'enséñame'
             ]);
-            const searchWords = cleanKey
+
+            const modifierWords = new Set([
+                'color', 'colores', 'grande', 'grandes', 'mayor', 'pequeno', 'pequeño', 'pequena', 'pequeña',
+                'alto', 'alta', 'altos', 'largo', 'larga', 'largos', 'rapido', 'rápido', 'lento',
+                'mundo', 'huele', 'huelen', 'sabe', 'saben', 'pesa', 'pesan', 'mide', 'miden',
+                'vive', 'viven', 'come', 'comen', 'duerme', 'duermen', 'dormir',
+                'respirar', 'respira', 'respiran', 'flotar', 'flota', 'flotan',
+                'volar', 'vuela', 'vuelan', 'ronronear', 'ronronea', 'ronronean',
+                'brillar', 'brilla', 'brillan', 'extinguieron', 'murieron',
+                'anos', 'años', 'edad', 'tiempo', 'tipo', 'tipos', 'forma',
+                'rosa', 'rosas', 'rosado', 'azul', 'azules', 'verde', 'verdes', 'rojo', 'rojos',
+                'amarillo', 'amarilla', 'blanco', 'blanca', 'negro', 'negra', 'gris', 'grises', 'naranja', 'morado'
+            ]);
+
+            const questionKeywords = cleanKey
                 .split(/\s+/)
                 .filter(w => !stopWords.has(w) && w.length > 1);
-            const searchQuery = searchWords.length > 0 ? searchWords.join(' ') : cleanKey || query;
+            const subjectKeywords = questionKeywords.filter(w => !modifierWords.has(w));
+            const searchWords = subjectKeywords.length > 0 ? subjectKeywords : questionKeywords;
+            const searchQuery = questionKeywords.length > 0 ? questionKeywords.join(' ') : cleanKey || query;
+            const subjectQuery = subjectKeywords.length > 0 ? subjectKeywords.join(' ') : searchQuery;
+            const queryOpts = {
+                fullQuery: query,
+                keywords: questionKeywords,
+                subjects: subjectKeywords.length > 0 ? subjectKeywords : questionKeywords
+            };
 
             // Función de validación de relevancia temática para evitar falsos positivos de Xapian en el ZIM
             function findBestZimMatch(results, words, cleanQ) {
                 if (!Array.isArray(results) || results.length === 0) return null;
-                const normQ = cleanQ.toLowerCase();
+                const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                const normQ = norm(cleanQ);
+                const normWords = words.map(norm).filter(w => w.length >= 3);
+                if (normWords.length === 0) return null;
+                const primary = normWords[0];
 
-                // 1º Buscar coincidencia directa exacta o contenida en el título
-                for (const item of results) {
-                    if (!item || !item.title) continue;
-                    const t = item.title.toLowerCase();
-                    if (t === normQ || t.includes(normQ) || normQ.includes(t)) {
-                        return item;
-                    }
-                }
-
-                // 2º Calcular puntuación de coincidencia por número de palabras clave en el título
                 let bestItem = null;
-                let maxMatchedTokens = 0;
+                let bestScore = 0;
 
                 for (const item of results) {
                     if (!item || !item.title) continue;
-                    const titleTokens = item.title.toLowerCase().split(/[\s_()\-–]+/).filter(x => x.length > 2);
-                    let matchedCount = 0;
+                    const t = norm(item.title);
+                    if (t.includes('desambiguacion')) continue;
+                    const titleTokens = t.split(/[\s_()\-–,]+/).filter(x => x.length > 2);
+                    let score = 0;
 
-                    for (const w of words) {
-                        if (w.length < 3) continue;
-                        if (titleTokens.some(tt => tt === w || tt.startsWith(w) || w.startsWith(tt))) {
-                            matchedCount++;
+                    if (t === normQ) score += 100;
+                    else if (t.includes(normQ) && normQ.length >= 3) score += 60;
+
+                    let hasPrimary = false;
+                    for (const w of normWords) {
+                        const wStem = w.endsWith('es') && w.length > 4 ? w.slice(0, -2) : (w.endsWith('s') && w.length > 3 ? w.slice(0, -1) : w);
+                        if (titleTokens.some(tt => tt === w || tt === wStem || (wStem.length >= 4 && (tt.startsWith(wStem) || wStem.startsWith(tt))))) {
+                            score += (w === primary ? 45 : 20);
+                            if (w === primary) hasPrimary = true;
                         }
                     }
 
-                    // Exigir que si hay varias palabras clave, al menos coincida la mitad o la principal
-                    if (matchedCount > 0 && matchedCount > maxMatchedTokens) {
-                        maxMatchedTokens = matchedCount;
+                    if (!hasPrimary && score < 60) continue;
+                    if (score > bestScore) {
+                        bestScore = score;
                         bestItem = item;
                     }
                 }
 
-                if (bestItem && (maxMatchedTokens >= Math.ceil(words.length / 2) || maxMatchedTokens >= 1 && words.length <= 2)) {
-                    return bestItem;
-                }
-
-                // Si ninguno coincide claramente en el título y solo son menciones secundarias en texto largo, descartar
-                return null;
+                return bestScore >= 40 ? bestItem : null;
             }
 
             try {
-                // 4. Revisar si ya lo había aprendido y memorizado en disco previamente
-                const memorized = learner.getCached(searchQuery) || learner.getCached(cleanKey);
+                // 4. Revisar si ya lo había aprendido y memorizado en disco previamente (por pregunta completa normalizada)
+                const memorized = learner.getCached(searchQuery) || (questionKeywords.length === 1 ? learner.getCached(cleanKey) : null);
                 if (memorized) {
-                    const response = personality.craftResponse(query, memorized.title, memorized.snippet, memorized.imageUrl);
+                    const response = personality.craftResponse(query, memorized.title, memorized.snippet, memorized.imageUrl, queryOpts);
                     if (currentQueryId !== activeQueryId) return;
-                    speak(response.speechText, 'vikidia');
-                    showIllustration(memorized.imageUrl, `Ilustración memorizada: ${memorized.title}`);
+                    if (response.source === 'fallback') {
+                        await showIllustration(null);
+                        speak(response.speechText, 'curated');
+                    } else {
+                        speak(response.speechText, 'vikidia');
+                        showIllustration(memorized.imageUrl, `Ilustración memorizada: ${memorized.title}`);
+                    }
                     return;
                 }
 
@@ -1821,20 +1879,24 @@
                 async function tryLocalZimSearch() {
                     if (!(window.gloopAPI && window.gloopAPI.searchVikidia)) return false;
                     try {
-                        let data = await window.gloopAPI.searchVikidia(searchQuery);
-                        let bestMatch = data && data.found && data.results ? findBestZimMatch(data.results, searchWords, cleanKey) : null;
+                        let data = await window.gloopAPI.searchVikidia(subjectQuery);
+                        let bestMatch = data && data.found && data.results ? findBestZimMatch(data.results, searchWords, subjectQuery) : null;
 
-                        if (!bestMatch && searchWords.length > 1) {
-                            const retryWord = searchWords[searchWords.length - 1];
-                            data = await window.gloopAPI.searchVikidia(retryWord);
-                            bestMatch = data && data.found && data.results ? findBestZimMatch(data.results, [retryWord], retryWord) : null;
+                        if (!bestMatch && subjectKeywords.length > 1) {
+                            // Reintentar con el sujeto PRINCIPAL (primera palabra), nunca la última
+                            const primarySubject = subjectKeywords[0];
+                            data = await window.gloopAPI.searchVikidia(primarySubject);
+                            bestMatch = data && data.found && data.results ? findBestZimMatch(data.results, [primarySubject], primarySubject) : null;
                         }
 
                         if (currentQueryId !== activeQueryId) return true;
 
                         if (bestMatch) {
-                            const response = personality.craftResponse(query, bestMatch.title, bestMatch.snippet, bestMatch.imagePath);
+                            const response = personality.craftResponse(query, bestMatch.title, bestMatch.snippet, bestMatch.imagePath, queryOpts);
                             if (currentQueryId !== activeQueryId) return true;
+                            if (response.source === 'fallback') {
+                                return false;
+                            }
                             speak(response.speechText, 'vikidia');
                             showIllustration(bestMatch.imagePath, `Ilustración: ${bestMatch.title}`);
                             return true;
@@ -1851,28 +1913,27 @@
                     if (currentQueryId !== activeQueryId) return;
                     if (foundLocal) return;
 
-                    speak(`¡Gloop! En la enciclopedia WikIAmochi offline no encuentro ese tema. ¿Quieres que busquemos sobre los dinosaurios, planetas o animales?`, 'curated');
+                    speak(`¡Gloop! En la enciclopedia WikIAmochi offline no encuentro una respuesta clara para esa pregunta. ¿Quieres probar preguntando por el tema principal, como dinosaurios, planetas o animales?`, 'curated');
                     showIllustration(null);
                     return;
                 }
 
-                // 6. MODO ONLINE (Por defecto): Consultar fuentes enciclopédicas filtradas (máx. 7 s)
+                // 6. MODO ONLINE (Por defecto): Consultar fuentes enciclopédicas filtradas (máx. 8 s)
                 const isOnlineNow = typeof navigator === 'undefined' || navigator.onLine !== false;
                 if (isOnlineNow) {
                     speechTextEl.textContent = `¡Gloop! Buscando en mi enciclopedia mágica para responderte...`;
-                    const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), 7000));
-                    let learned = await Promise.race([learner.learnConcept(searchQuery), timeoutPromise]);
+                    const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(null), 8000));
+                    const learned = await Promise.race([learner.learnConcept(searchQuery, queryOpts), timeoutPromise]);
                     if (currentQueryId !== activeQueryId) return;
 
-                    if (!learned && searchWords.length > 1) {
-                        const mainNoun = searchWords[searchWords.length - 1];
-                        learned = await Promise.race([learner.learnConcept(mainNoun), timeoutPromise]);
-                        if (currentQueryId !== activeQueryId) return;
-                    }
-
                     if (learned) {
-                        const response = personality.craftResponse(query, learned.title, learned.snippet, learned.imageUrl);
+                        const response = personality.craftResponse(query, learned.title, learned.snippet, learned.imageUrl, queryOpts);
                         if (currentQueryId !== activeQueryId) return;
+                        if (response.source === 'fallback') {
+                            await showIllustration(null);
+                            speak(response.speechText, 'curated');
+                            return;
+                        }
                         speak(response.speechText, 'vikidia');
                         showIllustration(learned.imageUrl, `Ilustración: ${learned.title}`);
                         return;
@@ -1892,7 +1953,7 @@
                     return;
                 }
 
-                // 9. Fallback cariñoso si el tema no existe en Vikidia
+                // 9. Fallback cariñoso si el tema no se encontró con suficiente certeza
                 speak(`¡Gloop! Es un misterio tan grande que aún no lo sé. ¿Quieres que investiguemos sobre dinosaurios o los planetas?`, 'curated');
             } catch (err) {
                 if (currentQueryId !== activeQueryId) return;

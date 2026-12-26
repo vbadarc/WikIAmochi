@@ -1,5 +1,5 @@
 /**
- * kidKnowledgeBase.js - Base de conocimiento pedagógica curada con imágenes oficiales de Vikidia
+ * kidKnowledgeBase.js - Base de conocimiento pedagógica curada con imágenes locales ligeras (.webp)
  */
 
 export const KID_CURATED_ANSWERS = [
@@ -67,7 +67,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Edad del Planeta Tierra",
         answer: "¡La Tierra tiene aproximadamente cuatro mil quinientos millones de años! Es súper, súper viejita, ¡muchísimo más antigua que los dinosaurios! Pero gracias al agua, al aire y al calor del Sol, sigue llena de vida como un hermoso hogar para todos nosotros.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Earth_Western_Hemisphere.jpg",
+        imagePath: "./src/assets/img/Earth_Western_Hemisphere.webp",
         imageCaption: "Nuestro hermoso planeta Tierra visto desde el espacio",
         mood: "amazed"
     },
@@ -79,9 +79,135 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "¿Por qué el cielo es azul?",
         answer: "¡Es por la luz del Sol y el aire! La luz del Sol parece blanca, pero en realidad tiene todos los colores del arcoíris. Cuando esa luz choca con los gases de nuestra atmósfera, el color azul viaja en ondas pequeñitas y rebota en todas direcciones, ¡por eso vemos todo el cielo de un azul brillante!",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Celestia_sun.jpg",
+        imagePath: "./src/assets/img/Celestia_sun.webp",
         imageCaption: "La brillante luz del Sol ilumina el aire de la Tierra",
         mood: "happy"
+    },
+    {
+        patterns: [
+            /qu[eé] es plut[oó]n/i,
+            /^plut[oó]n$/i,
+            /planeta.*plut[oó]n/i,
+            /plut[oó]n.*planeta/i
+        ],
+        title: "¿Qué es Plutón?",
+        answer: "¡Plutón es un pequeño planeta enano helado que vive muy lejos del Sol, en el cinturón de Kuiper! Antes se consideraba el noveno planeta, pero como es más pequeño que nuestra Luna, los astrónomos lo clasificaron como planeta enano. ¡Incluso tiene una gran llanura de hielo con forma de corazón!",
+        imagePath: "./src/assets/img/pluton.webp",
+        imageCaption: "Plutón y sus lunas en el frío espacio exterior",
+        mood: "amazed"
+    },
+    {
+        patterns: [
+            /peces?.*respir/i,
+            /respir.*peces?/i,
+            /branquias?/i,
+            /peces?.*fuera del agua/i
+        ],
+        title: "¿Cómo respiran los peces?",
+        answer: "¡Los peces no tienen pulmones como nosotros, sino branquias! Sus branquias son como unas láminas finitas muy especiales que filtran el oxígeno disuelto dentro del agua. Fuera del agua, esas láminas se pegan unas con otras y se secan, ¡por eso no pueden atrapar el oxígeno del aire!",
+        imagePath: "./src/assets/img/pez.webp",
+        imageCaption: "Los peces respiran bajo el agua usando sus branquias",
+        mood: "curious"
+    },
+    {
+        patterns: [
+            /gatos?.*ronrone/i,
+            /ronrone.*gatos?/i,
+            /por qu[eé] ronrone/i
+        ],
+        title: "¿Por qué los gatos ronronean?",
+        answer: "¡Los gatos ronronean haciendo vibrar suavemente los músculos de su garganta y laringe al respirar! Casi siempre lo hacen cuando están súper felices, tranquilos y recibiendo mimos, ¡pero también para calmarse si están nerviosos o para avisar que quieren cariño!",
+        imagePath: "./src/assets/img/gato.webp",
+        imageCaption: "El ronroneo de los gatos es un sonido suave y relajante",
+        mood: "happy"
+    },
+    {
+        patterns: [
+            /barcos?.*flotan/i,
+            /flotan.*barcos?/i,
+            /por qu[eé] flota un barco/i
+        ],
+        title: "¿Por qué los barcos flotan?",
+        answer: "¡Aunque sean gigantes y de metal, los barcos flotan porque su interior está lleno de aire y tienen forma de cuenco! Eso hace que pesen menos que toda el agua que empujan hacia los lados (el principio de Arquímedes). ¡Así el agua los sostiene hacia arriba como si fuera un flotador gigante!",
+        imagePath: "./src/assets/img/barco.webp",
+        imageCaption: "Los barcos flotan gracias al aire de su interior y a la fuerza del agua",
+        mood: "amazed"
+    },
+    {
+        patterns: [
+            /abejas?.*miel/i,
+            /miel.*abejas?/i,
+            /c[oó]mo (?:se )?hace(?:n)? la miel/i
+        ],
+        title: "¿Cómo hacen la miel las abejas?",
+        answer: "¡Las abejas visitan cientos de flores para beber su néctar dulce y lo guardan en un estómago especial! Al volver a la colmena, lo pasan a otras abejas obreras, lo guardan en las celdillas de cera y baten sus alitas muy rápido para secar el agua hasta convertirlo en deliciosa miel dorada.",
+        imagePath: "./src/assets/img/abeja.webp",
+        imageCaption: "Una abeja recolectando néctar y polen de una flor",
+        mood: "happy"
+    },
+    {
+        patterns: [
+            /por qu[eé] llueve/i,
+            /c[oó]mo se forma la lluvia/i
+        ],
+        title: "¿Por qué llueve?",
+        answer: "¡El Sol calienta el agua de los mares, ríos y lagos y la convierte en vapor invisible que sube al cielo! Allí arriba hace frío y el vapor se junta en gotitas formando nubes. Cuando esas gotitas se vuelven muy grandes y pesadas, ¡la gravedad las hace caer como lluvia!",
+        imagePath: "./src/assets/img/lluvia.webp",
+        imageCaption: "Las gotas de lluvia caen cuando las nubes se llenan de agua",
+        mood: "curious"
+    },
+    {
+        patterns: [
+            /por qu[eé] bosteza/i
+        ],
+        title: "¿Por qué bostezamos?",
+        answer: "¡Bostezamos sobre todo cuando tenemos sueño, estamos aburridos o necesitamos espabilarnos! Al abrir grande la boca entra una bocanada profunda de aire fresco que ayuda a refrescar el cerebro y relajarnos. ¡Y además es súper contagioso: si ves a alguien bostezar, te dan ganas de hacerlo tú también!",
+        imagePath: null,
+        imageCaption: null,
+        mood: "sleepy"
+    },
+    {
+        patterns: [
+            /volc[aá]n.*m[aá]s grande/i,
+            /cu[aá]ntos volcanes/i
+        ],
+        title: "Los Volcanes de la Tierra",
+        answer: "¡El volcán activo más grande de la Tierra es el Mauna Loa, en Hawái, aunque gran parte está escondida bajo el océano! Y bajo el agua existe otro coloso llamado Macizo Tamu. En todo nuestro planeta hay alrededor de 1.500 volcanes activos que pueden entrar en erupción.",
+        imagePath: "./src/assets/img/volcan.webp",
+        imageCaption: "Los volcanes expulsan lava, gases y ceniza desde el interior de la Tierra",
+        mood: "amazed"
+    },
+    {
+        patterns: [
+            /por qu[eé] brilla la luna/i,
+            /fases de la luna/i
+        ],
+        title: "La Luz y Fases de la Luna",
+        answer: "¡La Luna no tiene luz propia como el Sol! Brilla de noche porque actúa como un enorme espejo que refleja la luz del Sol. Mientras da vueltas alrededor de la Tierra, vemos iluminadas distintas partes de su cara: ¡esas son sus fases, como luna llena, creciente, menguante y nueva!",
+        imagePath: "./src/assets/img/luna.webp",
+        imageCaption: "La Luna refleja la luz del Sol y cambia de fase cada mes",
+        mood: "amazed"
+    },
+    {
+        patterns: [
+            /de qu[eé] est[aá]n hechas las nubes/i,
+            /a qu[eé] huele una nube/i
+        ],
+        title: "¿De qué están hechas las nubes?",
+        answer: "¡Las nubes no son de algodón, sino de millones de gotitas diminutas de agua y cristales de hielo flotando en el aire! Y en realidad las nubes no huelen a nada porque son agua pura; el olor rico a tierra mojada que notamos cuando llueve viene del suelo y se llama petricor.",
+        imagePath: "./src/assets/img/nube.webp",
+        imageCaption: "Las nubes están formadas por diminutas gotas de agua y cristales de hielo",
+        mood: "happy"
+    },
+    {
+        patterns: [
+            /animal m[aá]s r[aá]pido/i
+        ],
+        title: "El Animal Más Rápido",
+        answer: "¡En tierra firme, el campeón de la velocidad es el guepardo, que puede correr hasta unos 100 kilómetros por hora en carreras cortas! En el cielo, el halcón peregrino lo supera cayendo en picado a más de 300 kilómetros por hora, ¡más rápido que muchos coches de carreras!",
+        imagePath: "./src/assets/img/guepardo.webp",
+        imageCaption: "El guepardo es el animal terrestre más rápido del planeta",
+        mood: "amazed"
     },
     {
         patterns: [
@@ -93,7 +219,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Gran Aventura de los Dinosaurios",
         answer: "Hace 66 millones de años, un asteroide gigantesco cayó en lo que hoy es México. Levantó tanto polvo que tapó la luz del Sol durante mucho tiempo, hizo mucho frío y las plantas no pudieron crecer. ¡Pero algunos pequeños dinosaurios con plumas sobrevivieron y evolucionaron hasta convertirse en las aves que hoy vemos volar!",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Various_dinosaurs002.jpg",
+        imagePath: "./src/assets/img/Various_dinosaurs002.webp",
         imageCaption: "Diferentes tipos de dinosaurios que habitaron la Tierra",
         mood: "curious"
     },
@@ -103,7 +229,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "El Fabuloso Triceratops",
         answer: "¡El Triceratops tenía tres cuernos enormes y un escudo en su cabeza para protegerse del feroz Tiranosaurio Rex! Aunque parecía muy fiero con sus cuernos, ¡era un pacífico dinosaurio herbívoro que solo comía plantas y hojas!",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Triceratops_BW.jpg",
+        imagePath: "./src/assets/img/Triceratops_BW.webp",
         imageCaption: "Ilustración de un Triceratops con sus tres cuernos",
         mood: "amazed"
     },
@@ -116,7 +242,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "El Sistema Solar",
         answer: "En nuestro Sistema Solar hay 8 planetas vecinos: Mercurio, Venus, nuestra amada Tierra, Marte el planeta rojo, Júpiter el gigante, Saturno con sus hermosos anillos, Urano y Neptuno. ¡Y también planetitas enanos muy tiernos como Plutón!",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Earth_Western_Hemisphere.jpg",
+        imagePath: "./src/assets/img/Earth_Western_Hemisphere.webp",
         imageCaption: "La Tierra y sus planetas vecinos en el Sistema Solar",
         mood: "amazed"
     },
@@ -128,7 +254,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "Neptuno, el Octavo Planeta",
         answer: "¡El octavo planeta de nuestro Sistema Solar es Neptuno! Es el planeta más lejano al Sol, un gigante de hielo de un hermoso color azul brillante con vientos súper veloces y temperaturas muy heladas.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Earth_Western_Hemisphere.jpg",
+        imagePath: "./src/assets/img/Earth_Western_Hemisphere.webp",
         imageCaption: "Neptuno, el octavo planeta del Sistema Solar",
         mood: "amazed"
     },
@@ -139,7 +265,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de Japón",
         answer: "¡La bandera de Japón se llama Hinomaru! Es muy bonita y elegante: tiene un fondo blanco con un gran círculo de color rojo brillante justo en el centro, el cual representa al Sol naciente.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Japan.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Japan.webp",
         imageCaption: "Bandera oficial de Japón (Hinomaru, el Sol naciente)",
         mood: "happy"
     },
@@ -150,7 +276,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de España",
         answer: "¡La bandera de España se conoce como la Rojigualda! Tiene tres franjas horizontales: dos rojas en los extremos y una amarilla en el centro que es el doble de ancha, decorada con el escudo oficial de España.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Spain.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Spain.webp",
         imageCaption: "Bandera oficial de España",
         mood: "happy"
     },
@@ -161,7 +287,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de México",
         answer: "¡La bandera de México tiene tres hermosos colores: verde de esperanza, blanco de unidad y rojo de alegría! En el centro lleva un águila real sobre un nopal devorando una serpiente, ¡un símbolo legendario fascinante!",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Mexico.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Mexico.webp",
         imageCaption: "Bandera oficial de México con el águila real",
         mood: "amazed"
     },
@@ -172,7 +298,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de Argentina",
         answer: "¡La bandera de Argentina tiene los hermosos colores del cielo y las nubes: celeste y blanco! Justo en el centro brilla el Sol de Mayo con una carita dorada y 32 rayos que representan la libertad.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Argentina.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Argentina.webp",
         imageCaption: "Bandera oficial de Argentina con el Sol de Mayo",
         mood: "happy"
     },
@@ -183,7 +309,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de Colombia",
         answer: "¡La bandera de Colombia tiene tres alegres colores: amarillo que representa sus riquezas y el Sol, azul de sus dos océanos y cielo, y rojo por la fuerza y el amor de su gente!",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Colombia.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Colombia.webp",
         imageCaption: "Bandera oficial de Colombia",
         mood: "happy"
     },
@@ -194,7 +320,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de Chile",
         answer: "¡La bandera de Chile se llama la Estrella Solitaria! Tiene dos franjas, azul y blanca arriba con una estrella blanca de cinco puntas, y una franja roja brillante abajo que representa la fuerza y el valor.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Chile.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Chile.webp",
         imageCaption: "Bandera oficial de Chile",
         mood: "happy"
     },
@@ -205,7 +331,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera del Perú",
         answer: "¡La bandera del Perú tiene tres franjas verticales: dos rojas en los laterales y una blanca en el centro! Representa la paz, la pureza y el corazón de su gran historia andina.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/War_flag_of_Peru.svg.png",
+        imagePath: "./src/assets/img/War_flag_of_Peru.webp",
         imageCaption: "Bandera oficial del Perú",
         mood: "happy"
     },
@@ -216,7 +342,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de Francia",
         answer: "¡La bandera de Francia es la famosa Tricolor! Está formada por tres franjas verticales iguales de color azul, blanco y rojo, que representan la libertad, la igualdad y la fraternidad entre amigos.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_France.svg.png",
+        imagePath: "./src/assets/img/Flag_of_France.webp",
         imageCaption: "Bandera oficial de Francia",
         mood: "happy"
     },
@@ -227,7 +353,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de Italia",
         answer: "¡La bandera de Italia tiene tres franjas verticales: verde como sus hermosos campos, blanco como la nieve de los Alpes y rojo por el entusiasmo de su gente!",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Italy.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Italy.webp",
         imageCaption: "Bandera oficial de Italia",
         mood: "happy"
     },
@@ -238,7 +364,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de Brasil",
         answer: "¡La bandera de Brasil es una de las más vistosas del mundo! Tiene fondo verde de la selva amazónica, un gran rombo amarillo de su alegría y un círculo azul con constelaciones de estrellas que representan sus estados.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Brazil.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Brazil.webp",
         imageCaption: "Bandera oficial de Brasil",
         mood: "amazed"
     },
@@ -250,7 +376,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "La Bandera de Estados Unidos",
         answer: "¡La bandera de Estados Unidos tiene 50 estrellas blancas que representan sus 50 estados, y 13 franjas rojas y blancas por sus primeras colonias! Se la conoce con cariño como las Barras y Estrellas.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_the_United_States.svg.png",
+        imagePath: "./src/assets/img/Flag_of_the_United_States.webp",
         imageCaption: "Bandera oficial de Estados Unidos",
         mood: "happy"
     },
@@ -262,7 +388,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "Las Banderas del Mundo",
         answer: "¡En nuestro planeta hay casi 200 países y cada uno tiene su propia bandera llena de color e historia! Pregúntame por la bandera de cualquier país (como Japón, España, México, Argentina, Francia, Colombia, Chile, Perú o Brasil) y te mostraré su bandera oficial.",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Flag_of_Spain.svg.png",
+        imagePath: "./src/assets/img/Flag_of_Spain.webp",
         imageCaption: "Banderas que representan a los países del mundo",
         mood: "curious"
     },
@@ -273,7 +399,7 @@ export const KID_CURATED_ANSWERS = [
         ],
         title: "El Brillo de las Estrellas",
         answer: "¡Las estrellas son como gigantescas fogatas en el espacio! Son enormes esferas de gas muy caliente que producen su propia luz y energía, igual que nuestro amigo el Sol. ¡Están tan lejos que de noche las vemos titilar como lucecitas mágicas!",
-        imagePath: "_assets_/0c70a452f799bfe840676ee341124611/Celestia_sun.jpg",
+        imagePath: "./src/assets/img/Celestia_sun.webp",
         imageCaption: "El Sol es la estrella más cercana a nosotros",
         mood: "happy"
     }
